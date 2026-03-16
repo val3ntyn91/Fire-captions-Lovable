@@ -73,12 +73,10 @@ function drawCaptionsOnFrame(
     const { cap, isLingering, lingerProgress } = active[i];
     let yPct = BASE_Y_PCT;
     if (active.length >= 2) {
-      // Find the newest non-lingering index
-      let bottomIdx = active.length - 1;
-      for (let j = active.length - 1; j >= 0; j--) {
-        if (!active[j].isLingering) { bottomIdx = j; break; }
+      // Lingering stays at BASE_Y, new caption goes below
+      if (!isLingering) {
+        yPct = BASE_Y_PCT + GAP_PCT;
       }
-      yPct = i === bottomIdx ? BASE_Y_PCT : TOP_Y_PCT;
     }
 
     const chunks = getChunks(cap.text);
