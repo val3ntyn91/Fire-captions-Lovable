@@ -617,13 +617,32 @@ export function Step3Preview() {
               />
             </div>
 
+            {/* Text Color */}
+            <div>
+              <p className="mb-2 text-xs text-muted-foreground">Text Color</p>
+              <div className="flex flex-wrap gap-2">
+                {HIGHLIGHT_COLORS.map((hc) => (
+                  <button
+                    key={hc.value}
+                    onClick={() => updateCaption(selectedCap.id, { color: hc.value })}
+                    className={`h-7 w-7 rounded-full border-2 transition-all ${
+                      selectedCap.color === hc.value
+                        ? "scale-125 border-foreground shadow-lg"
+                        : "border-transparent hover:scale-110 hover:border-foreground/50"
+                    }`}
+                    style={{ backgroundColor: hc.value }}
+                  />
+                ))}
+              </div>
+            </div>
+
             {/* Highlight color for karaoke */}
             {(selectedCap.style === "karaoke" || selectedCap.style === "typewriter") && (
               <div>
                 <p className="mb-2 text-xs text-muted-foreground">
                   {selectedCap.style === "typewriter" ? "Cursor Color" : "Highlight Color"}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {HIGHLIGHT_COLORS.map((hc) => (
                     <button
                       key={hc.value}
