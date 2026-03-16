@@ -107,26 +107,22 @@ function getActiveWithLinger(
   // Sort by start time so older captions are first
   active.sort((a, b) => a.start - b.start);
 
-  // Assign vertical positions: lingering captions go to top slot, current ones to bottom slot
-  const BASE_Y = 75; // bottom position (percentage)
-  const TOP_Y = 58;  // top position for lingering caption
-  const GAP = 17;    // gap between slots
+  // Lingering caption stays at its original position (top), new one appears just below
+  const BASE_Y = 75; // main position
+  const GAP = 8;     // half the previous gap
 
   const result: Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> = [];
 
   if (active.length === 1) {
     result.push({ ...active[0], displayY: BASE_Y });
   } else if (active.length >= 2) {
-    // Most recent non-lingering caption gets bottom, lingering gets top
-    let bottomIdx = -1;
-    for (let i = active.length - 1; i >= 0; i--) {
-      if (!active[i].isLingering) { bottomIdx = i; break; }
-    }
-    if (bottomIdx === -1) bottomIdx = active.length - 1; // all lingering, newest at bottom
-
-    for (let i = 0; i < active.length; i++) {
-      const slotY = i === bottomIdx ? BASE_Y : TOP_Y;
-      result.push({ ...active[i], displayY: slotY });
+    // Lingering captions keep BASE_Y, new caption goes below
+    for (const item of active) {
+      if (item.isLingering) {
+        result.push({ ...item, displayY: BASE_Y });
+      } else {
+        result.push({ ...item, displayY: BASE_Y + GAP });
+      }
     }
   }
 
