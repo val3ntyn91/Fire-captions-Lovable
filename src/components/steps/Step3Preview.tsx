@@ -379,8 +379,7 @@ export function Step3Preview() {
     capId: string; startY: number; startFontSize: number;
   } | null>(null);
 
-  const activeCaptions = captions.filter((c) => currentTime >= c.start && currentTime < getEffectiveEnd(c));
-  const stackedCaptions = stackCaptions(activeCaptions);
+  const stackedCaptions = getActiveWithLinger(captions, currentTime);
   const selectedCap = captions.find((c) => c.id === selectedId) ?? null;
 
   useEffect(() => {
