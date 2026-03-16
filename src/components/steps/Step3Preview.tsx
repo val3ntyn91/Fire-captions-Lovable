@@ -20,6 +20,12 @@ const FONT_MAP: Record<FontChoice, { css: string; label: string; sample: string;
   "oswald": { css: "'Oswald', sans-serif", label: "Oswald", sample: "AXE", caps: true },
   "permanent-marker": { css: "'Permanent Marker', cursive", label: "Marker", sample: "Axe", caps: false },
   "inter": { css: "Inter, sans-serif", label: "Inter", sample: "AXE", caps: false },
+  "righteous": { css: "'Righteous', cursive", label: "Righteous", sample: "Axe", caps: false },
+  "bungee": { css: "'Bungee', cursive", label: "Bungee", sample: "AXE", caps: true },
+  "passion-one": { css: "'Passion One', cursive", label: "Passion", sample: "AXE", caps: true },
+  "black-ops-one": { css: "'Black Ops One', cursive", label: "Black Ops", sample: "AXE", caps: true },
+  "alfa-slab": { css: "'Alfa Slab One', cursive", label: "Alfa Slab", sample: "AXE", caps: true },
+  "monoton": { css: "'Monoton', cursive", label: "Monoton", sample: "AXE", caps: false },
 };
 
 const PRESETS: { value: StylePreset; label: string; emoji: string }[] = [
@@ -31,6 +37,14 @@ const PRESETS: { value: StylePreset; label: string; emoji: string }[] = [
   { value: "slide-in", label: "Slide In", emoji: "➡️" },
   { value: "zoom-pulse", label: "Zoom", emoji: "🔍" },
   { value: "shake", label: "Shake", emoji: "🔥" },
+  { value: "bounce-drop", label: "Bounce", emoji: "🏀" },
+  { value: "glitch", label: "Glitch", emoji: "📺" },
+  { value: "wave", label: "Wave", emoji: "🌊" },
+  { value: "neon-glow", label: "Neon", emoji: "💡" },
+  { value: "spin-in", label: "Spin", emoji: "🌀" },
+  { value: "elastic", label: "Elastic", emoji: "🪀" },
+  { value: "fade-scale", label: "Fade", emoji: "🫧" },
+  { value: "stomp", label: "Stomp", emoji: "👊" },
 ];
 
 const HIGHLIGHT_COLORS = [
@@ -40,6 +54,12 @@ const HIGHLIGHT_COLORS = [
   { value: "#FF3366", label: "Pink" },
   { value: "#7FFF00", label: "Lime" },
   { value: "#FFFFFF", label: "White" },
+  { value: "#A855F7", label: "Purple" },
+  { value: "#F97316", label: "Orange" },
+  { value: "#EF4444", label: "Red" },
+  { value: "#3B82F6", label: "Blue" },
+  { value: "#FACC15", label: "Yellow" },
+  { value: "#14B8A6", label: "Teal" },
 ];
 
 function getChunks(text: string): string[] {
@@ -119,6 +139,62 @@ function getMotionProps(style: StylePreset) {
         exit: { opacity: 0, transition: { duration: 0.08 } },
         transition: { type: "tween" as const, duration: 0.32 },
       };
+    case "bounce-drop":
+      return {
+        initial: { y: -60, opacity: 0 },
+        animate: { y: [-60, 8, -4, 2, 0], opacity: 1 },
+        exit: { y: 40, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5 },
+      };
+    case "glitch":
+      return {
+        initial: { opacity: 0, x: 0, skewX: 0 },
+        animate: { opacity: [0, 1, 0.7, 1, 0.8, 1], x: [0, -4, 6, -2, 3, 0], skewX: [0, -8, 5, -3, 0] },
+        exit: { opacity: 0, transition: { duration: 0.05 } },
+        transition: { type: "tween" as const, duration: 0.3 },
+      };
+    case "wave":
+      return {
+        initial: { y: 20, opacity: 0, rotate: -3 },
+        animate: { y: [20, -6, 3, -1, 0], opacity: 1, rotate: [-3, 2, -1, 0] },
+        exit: { y: -15, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5 },
+      };
+    case "neon-glow":
+      return {
+        initial: { opacity: 0, scale: 0.9 },
+        animate: { opacity: [0, 1, 0.7, 1], scale: [0.9, 1.05, 1] },
+        exit: { opacity: 0, transition: { duration: 0.15 } },
+        transition: { type: "tween" as const, duration: 0.4 },
+      };
+    case "spin-in":
+      return {
+        initial: { rotate: -180, scale: 0, opacity: 0 },
+        animate: { rotate: 0, scale: 1, opacity: 1 },
+        exit: { rotate: 90, scale: 0, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "spring" as const, stiffness: 200, damping: 18 },
+      };
+    case "elastic":
+      return {
+        initial: { scaleX: 0, opacity: 0 },
+        animate: { scaleX: [0, 1.3, 0.85, 1.1, 1], opacity: 1 },
+        exit: { scaleX: 0, opacity: 0, transition: { duration: 0.08 } },
+        transition: { type: "tween" as const, duration: 0.45 },
+      };
+    case "fade-scale":
+      return {
+        initial: { opacity: 0, scale: 1.4 },
+        animate: { opacity: 1, scale: 1 },
+        exit: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } },
+        transition: { type: "tween" as const, duration: 0.35 },
+      };
+    case "stomp":
+      return {
+        initial: { scale: 3, opacity: 0 },
+        animate: { scale: [3, 0.9, 1.05, 1], opacity: 1 },
+        exit: { scale: 0.5, opacity: 0, transition: { duration: 0.08 } },
+        transition: { type: "tween" as const, duration: 0.25 },
+      };
     default:
       return {
         initial: { opacity: 0 },
@@ -168,10 +244,17 @@ function CaptionBlock({
   const textTransform = fontInfo.caps ? ("uppercase" as const) : ("none" as const);
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
 
+  const isNeon = cap.style === "neon-glow";
+  const isGlitch = cap.style === "glitch";
+
   const textShadow = isFlicker
     ? `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${cap.color}`
     : isTypewriter
     ? `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px rgba(0,230,255,0.35)`
+    : isNeon
+    ? `0 0 7px ${wordColor}, 0 0 20px ${wordColor}, 0 0 40px ${wordColor}, 0 0 80px ${wordColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
+    : isGlitch
+    ? `-3px -3px 0 #ff0040, 3px 3px 0 #00ffff, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000`
     : `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
 
   const motionProps = getMotionProps(cap.style);
@@ -541,13 +624,32 @@ export function Step3Preview() {
               />
             </div>
 
+            {/* Text Color */}
+            <div>
+              <p className="mb-2 text-xs text-muted-foreground">Text Color</p>
+              <div className="flex flex-wrap gap-2">
+                {HIGHLIGHT_COLORS.map((hc) => (
+                  <button
+                    key={hc.value}
+                    onClick={() => updateCaption(selectedCap.id, { color: hc.value })}
+                    className={`h-7 w-7 rounded-full border-2 transition-all ${
+                      selectedCap.color === hc.value
+                        ? "scale-125 border-foreground shadow-lg"
+                        : "border-transparent hover:scale-110 hover:border-foreground/50"
+                    }`}
+                    style={{ backgroundColor: hc.value }}
+                  />
+                ))}
+              </div>
+            </div>
+
             {/* Highlight color for karaoke */}
             {(selectedCap.style === "karaoke" || selectedCap.style === "typewriter") && (
               <div>
                 <p className="mb-2 text-xs text-muted-foreground">
                   {selectedCap.style === "typewriter" ? "Cursor Color" : "Highlight Color"}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {HIGHLIGHT_COLORS.map((hc) => (
                     <button
                       key={hc.value}
