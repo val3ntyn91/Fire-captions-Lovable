@@ -139,6 +139,62 @@ function getMotionProps(style: StylePreset) {
         exit: { opacity: 0, transition: { duration: 0.08 } },
         transition: { type: "tween" as const, duration: 0.32 },
       };
+    case "bounce-drop":
+      return {
+        initial: { y: -60, opacity: 0 },
+        animate: { y: [−60, 8, -4, 2, 0], opacity: 1 },
+        exit: { y: 40, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5 },
+      };
+    case "glitch":
+      return {
+        initial: { opacity: 0, x: 0, skewX: 0 },
+        animate: { opacity: [0, 1, 0.7, 1, 0.8, 1], x: [0, -4, 6, -2, 3, 0], skewX: [0, -8, 5, -3, 0] },
+        exit: { opacity: 0, transition: { duration: 0.05 } },
+        transition: { type: "tween" as const, duration: 0.3 },
+      };
+    case "wave":
+      return {
+        initial: { y: 20, opacity: 0, rotate: -3 },
+        animate: { y: [20, -6, 3, -1, 0], opacity: 1, rotate: [-3, 2, -1, 0] },
+        exit: { y: -15, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5 },
+      };
+    case "neon-glow":
+      return {
+        initial: { opacity: 0, scale: 0.9 },
+        animate: { opacity: [0, 1, 0.7, 1], scale: [0.9, 1.05, 1] },
+        exit: { opacity: 0, transition: { duration: 0.15 } },
+        transition: { type: "tween" as const, duration: 0.4 },
+      };
+    case "spin-in":
+      return {
+        initial: { rotate: -180, scale: 0, opacity: 0 },
+        animate: { rotate: 0, scale: 1, opacity: 1 },
+        exit: { rotate: 90, scale: 0, opacity: 0, transition: { duration: 0.1 } },
+        transition: { type: "spring" as const, stiffness: 200, damping: 18 },
+      };
+    case "elastic":
+      return {
+        initial: { scaleX: 0, opacity: 0 },
+        animate: { scaleX: [0, 1.3, 0.85, 1.1, 1], opacity: 1 },
+        exit: { scaleX: 0, opacity: 0, transition: { duration: 0.08 } },
+        transition: { type: "tween" as const, duration: 0.45 },
+      };
+    case "fade-scale":
+      return {
+        initial: { opacity: 0, scale: 1.4 },
+        animate: { opacity: 1, scale: 1 },
+        exit: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } },
+        transition: { type: "tween" as const, duration: 0.35 },
+      };
+    case "stomp":
+      return {
+        initial: { scale: 3, opacity: 0 },
+        animate: { scale: [3, 0.9, 1.05, 1], opacity: 1 },
+        exit: { scale: 0.5, opacity: 0, transition: { duration: 0.08 } },
+        transition: { type: "tween" as const, duration: 0.25 },
+      };
     default:
       return {
         initial: { opacity: 0 },
