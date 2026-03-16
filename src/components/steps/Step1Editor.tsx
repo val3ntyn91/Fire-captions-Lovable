@@ -76,7 +76,7 @@ export function Step1Editor() {
 
   const handleAddNew = () => {
     const lastEnd = captions.length > 0 ? captions[captions.length - 1].end : 0;
-    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...defaultCap() });
+    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...randomCap() });
   };
 
   return (

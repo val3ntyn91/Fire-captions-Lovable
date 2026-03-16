@@ -323,6 +323,7 @@ function CaptionBlock({
         )}
       </span>
     </motion.div>
+    </div>
   );
 }
 
