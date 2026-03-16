@@ -20,6 +20,12 @@ const FONT_MAP: Record<FontChoice, { css: string; label: string; sample: string;
   "oswald": { css: "'Oswald', sans-serif", label: "Oswald", sample: "AXE", caps: true },
   "permanent-marker": { css: "'Permanent Marker', cursive", label: "Marker", sample: "Axe", caps: false },
   "inter": { css: "Inter, sans-serif", label: "Inter", sample: "AXE", caps: false },
+  "righteous": { css: "'Righteous', cursive", label: "Righteous", sample: "Axe", caps: false },
+  "bungee": { css: "'Bungee', cursive", label: "Bungee", sample: "AXE", caps: true },
+  "passion-one": { css: "'Passion One', cursive", label: "Passion", sample: "AXE", caps: true },
+  "black-ops-one": { css: "'Black Ops One', cursive", label: "Black Ops", sample: "AXE", caps: true },
+  "alfa-slab": { css: "'Alfa Slab One', cursive", label: "Alfa Slab", sample: "AXE", caps: true },
+  "monoton": { css: "'Monoton', cursive", label: "Monoton", sample: "AXE", caps: false },
 };
 
 const PRESETS: { value: StylePreset; label: string; emoji: string }[] = [
@@ -31,6 +37,14 @@ const PRESETS: { value: StylePreset; label: string; emoji: string }[] = [
   { value: "slide-in", label: "Slide In", emoji: "➡️" },
   { value: "zoom-pulse", label: "Zoom", emoji: "🔍" },
   { value: "shake", label: "Shake", emoji: "🔥" },
+  { value: "bounce-drop", label: "Bounce", emoji: "🏀" },
+  { value: "glitch", label: "Glitch", emoji: "📺" },
+  { value: "wave", label: "Wave", emoji: "🌊" },
+  { value: "neon-glow", label: "Neon", emoji: "💡" },
+  { value: "spin-in", label: "Spin", emoji: "🌀" },
+  { value: "elastic", label: "Elastic", emoji: "🪀" },
+  { value: "fade-scale", label: "Fade", emoji: "🫧" },
+  { value: "stomp", label: "Stomp", emoji: "👊" },
 ];
 
 const HIGHLIGHT_COLORS = [
@@ -40,6 +54,12 @@ const HIGHLIGHT_COLORS = [
   { value: "#FF3366", label: "Pink" },
   { value: "#7FFF00", label: "Lime" },
   { value: "#FFFFFF", label: "White" },
+  { value: "#A855F7", label: "Purple" },
+  { value: "#F97316", label: "Orange" },
+  { value: "#EF4444", label: "Red" },
+  { value: "#3B82F6", label: "Blue" },
+  { value: "#FACC15", label: "Yellow" },
+  { value: "#14B8A6", label: "Teal" },
 ];
 
 function getChunks(text: string): string[] {
