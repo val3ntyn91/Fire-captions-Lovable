@@ -45,7 +45,7 @@ const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswa
 
 const LINGER_DURATION = 1;
 const BASE_Y_PCT = 75;
-const TOP_Y_PCT = 58;
+const GAP_PCT = 8;
 
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
