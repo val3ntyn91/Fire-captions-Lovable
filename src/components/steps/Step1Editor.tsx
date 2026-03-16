@@ -12,15 +12,31 @@ const AUTO_STYLES: StylePreset[] = [
   "spin-in", "elastic", "fade-scale", "stomp",
 ];
 
+const ALL_FONTS: FontChoice[] = [
+  "russo-one", "bebas-neue", "anton", "bangers", "oswald",
+  "permanent-marker", "inter", "righteous", "bungee",
+  "passion-one", "black-ops-one", "alfa-slab", "monoton",
+];
+
+const ALL_COLORS = [
+  "#FFE033", "#FF6B35", "#00E5FF", "#FF3366", "#7FFF00",
+  "#FFFFFF", "#A855F7", "#F97316", "#EF4444", "#3B82F6",
+  "#FACC15", "#14B8A6",
+];
+
+function randomFrom<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 export function Step1Editor() {
   const { captions, addCaption, updateCaption, removeCaption, setCurrentStep } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
 
-  const defaultCap = (style: StylePreset = "bold-pop") => ({
-    style,
-    fontFamily: "russo-one" as FontChoice,
-    color: "#ffffff",
-    highlightColor: "#FFE033",
+  const randomCap = () => ({
+    style: randomFrom(AUTO_STYLES),
+    fontFamily: randomFrom(ALL_FONTS),
+    color: randomFrom(ALL_COLORS),
+    highlightColor: randomFrom(ALL_COLORS),
     fontSize: 20,
     outline: true,
     posX: 50,
