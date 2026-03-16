@@ -1,0 +1,163 @@
+import type { CaptionSegment } from './caption-context';
+
+const MAX_CHARS = 20;
+
+function getChunks(text: string): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const chunks: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const w = word.slice(0, MAX_CHARS);
+    if (!current) { current = w; }
+    else if ((current + " " + w).length <= MAX_CHARS) { current += " " + w; }
+    else { chunks.push(current); current = w; }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function getChunkDur(cap: CaptionSegment): number {
+  return (cap.wordDuration !== null && cap.wordDuration > 0) ? cap.wordDuration : 1.2;
+}
+
+function getEffectiveEnd(cap: CaptionSegment): number {
+  return cap.start + getChunks(cap.text).length * getChunkDur(cap);
+}
+
+const FONT_CSS: Record<string, string> = {
+  "russo-one": "'Russo One'",
+  "bebas-neue": "'Bebas Neue'",
+  "anton": "Anton",
+  "bangers": "Bangers",
+  "oswald": "Oswald",
+  "permanent-marker": "'Permanent Marker'",
+  "inter": "Inter",
+};
+
+const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald"]);
+
+function drawCaptionsOnFrame(
+  ctx: CanvasRenderingContext2D,
+  captions: CaptionSegment[],
+  t: number,
+  canvasW: number,
+  canvasH: number
+) {
+  const scale = canvasW / 270;
+  const active = captions.filter(c => t >= c.start && t < getEffectiveEnd(c));
+
+  for (const cap of active) {
+    const chunks = getChunks(cap.text);
+    const chunkDur = getChunkDur(cap);
+    const chunkIdx = Math.min(Math.floor((t - cap.start) / chunkDur), chunks.length - 1);
+    let displayText = chunks[chunkIdx] ?? "";
+
+    if (cap.style === "typewriter") {
+      const timeInChunk = Math.max(0, t - (cap.start + chunkIdx * chunkDur));
+      const visibleCount = Math.min(displayText.length, Math.floor(timeInChunk / 0.05) + 1);
+      displayText = displayText.slice(0, visibleCount);
+    }
+
+    const fontName = FONT_CSS[cap.fontFamily ?? "russo-one"] ?? "'Russo One'";
+    const needsCaps = CAPS_FONTS.has(cap.fontFamily ?? "russo-one");
+    const textToRender = needsCaps ? displayText.toUpperCase() : displayText;
+
+    const fontSize = Math.max(10, Math.round(cap.fontSize * scale));
+    const x = (cap.posX / 100) * canvasW;
+    const y = (cap.posY / 100) * canvasH;
+
+    ctx.save();
+    ctx.font = `bold ${fontSize}px ${fontName}, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = Math.max(2, fontSize * 0.15);
+    ctx.strokeText(textToRender, x, y);
+
+    const fillColor = cap.style === "karaoke"
+      ? (cap.highlightColor || "#FFE033")
+      : (cap.color || "#ffffff");
+    ctx.fillStyle = fillColor;
+    ctx.fillText(textToRender, x, y);
+
+    ctx.restore();
+  }
+}
+
+export async function exportVideoWithCaptions(
+  videoFile: File,
+  captions: CaptionSegment[],
+  resolution: '720p' | '1080p',
+  onProgress: (progress: number) => void
+): Promise<{ url: string; mimeType: string }> {
+  const canvasW = resolution === '1080p' ? 608 : 405;
+  const canvasH = resolution === '1080p' ? 1080 : 720;
+
+  const video = document.createElement('video');
+  video.src = URL.createObjectURL(videoFile);
+  video.muted = true;
+  video.playsInline = true;
+
+  await new Promise<void>((resolve, reject) => {
+    video.onloadedmetadata = () => resolve();
+    video.onerror = () => reject(new Error("Failed to load video for export"));
+    video.load();
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  const ctx = canvas.getContext('2d')!;
+
+  const mimeType = [
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+  ].find(t => MediaRecorder.isTypeSupported(t)) ?? 'video/webm';
+
+  const stream = canvas.captureStream(30);
+  const recorder = new MediaRecorder(stream, {
+    mimeType,
+    videoBitsPerSecond: resolution === '1080p' ? 6_000_000 : 3_000_000,
+  });
+
+  const chunks: BlobPart[] = [];
+  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+  return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
+      resolve({ url: URL.createObjectURL(blob), mimeType: mimeType.split(';')[0] });
+    };
+    recorder.onerror = (e) => reject(e);
+
+    recorder.start(200);
+    video.currentTime = 0;
+
+    const duration = video.duration;
+
+    const renderLoop = () => {
+      const t = video.currentTime;
+      ctx.drawImage(video, 0, 0, canvasW, canvasH);
+      drawCaptionsOnFrame(ctx, captions, t, canvasW, canvasH);
+      onProgress(Math.min(99, Math.round((t / duration) * 100)));
+
+      if (video.ended || t >= duration - 0.05) {
+        setTimeout(() => {
+          recorder.stop();
+          video.pause();
+          onProgress(100);
+        }, 400);
+        return;
+      }
+      requestAnimationFrame(renderLoop);
+    };
+
+    video.onplay = () => requestAnimationFrame(renderLoop);
+    video.onerror = () => reject(new Error("Video playback error during export"));
+    video.play().catch(reject);
+  });
+}
