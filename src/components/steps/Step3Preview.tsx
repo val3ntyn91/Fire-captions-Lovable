@@ -491,16 +491,18 @@ export function Step3Preview() {
           )}
 
           <AnimatePresence>
-            {stackedCaptions.map(({ displayY, ...cap }) => (
+            {stackedCaptions.map((item) => (
               <CaptionBlock
-                key={cap.id}
-                cap={cap}
-                displayY={displayY}
+                key={item.id}
+                cap={item}
+                displayY={item.displayY}
                 currentTime={currentTime}
-                isSelected={selectedId === cap.id}
+                isSelected={selectedId === item.id}
                 isPaused={isPaused}
-                onBodyMouseDown={(e) => onBodyMouseDown(e, cap.id)}
-                onCornerMouseDown={(e) => onCornerMouseDown(e, cap.id)}
+                isLingering={item.isLingering}
+                lingerProgress={item.lingerProgress}
+                onBodyMouseDown={(e) => onBodyMouseDown(e, item.id)}
+                onCornerMouseDown={(e) => onCornerMouseDown(e, item.id)}
               />
             ))}
           </AnimatePresence>
