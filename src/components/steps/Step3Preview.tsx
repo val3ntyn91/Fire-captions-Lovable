@@ -231,6 +231,14 @@ function CaptionBlock({
   const isFlicker = cap.style === "energetic-flicker";
   const isTypewriter = cap.style === "typewriter";
 
+  // Auto-scale font size: reduce when more characters are shown
+  const charCount = displayChunk.length;
+  const scaledFontSize = charCount > 12
+    ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
+    : charCount > 8
+    ? Math.max(8, Math.round(cap.fontSize * 0.85))
+    : cap.fontSize;
+
   let displayChunk = rawChunk;
   let showCursor = false;
   if (isTypewriter) {
