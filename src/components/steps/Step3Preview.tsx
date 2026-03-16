@@ -243,12 +243,14 @@ interface CaptionBlockProps {
   currentTime: number;
   isSelected: boolean;
   isPaused: boolean;
+  isLingering: boolean;
+  lingerProgress: number;
   onBodyMouseDown: (e: React.MouseEvent) => void;
   onCornerMouseDown: (e: React.MouseEvent) => void;
 }
 
 function CaptionBlock({
-  cap, displayY, currentTime, isSelected, isPaused, onBodyMouseDown, onCornerMouseDown,
+  cap, displayY, currentTime, isSelected, isPaused, isLingering, lingerProgress, onBodyMouseDown, onCornerMouseDown,
 }: CaptionBlockProps) {
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
