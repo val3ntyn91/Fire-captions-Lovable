@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const FRAME_W = 270;
 const FRAME_H = 480;
 const MAX_CHARS = 20;
+const LINGER_DURATION = 1; // seconds the previous caption stays visible
 
 function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
