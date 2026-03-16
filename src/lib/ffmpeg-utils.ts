@@ -43,6 +43,10 @@ const FONT_CSS: Record<string, string> = {
 
 const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald", "bungee", "passion-one", "black-ops-one", "alfa-slab"]);
 
+const LINGER_DURATION = 1;
+const BASE_Y_PCT = 75;
+const TOP_Y_PCT = 58;
+
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
   captions: CaptionSegment[],
@@ -51,9 +55,32 @@ function drawCaptionsOnFrame(
   canvasH: number
 ) {
   const scale = canvasW / 270;
-  const active = captions.filter(c => t >= c.start && t < getEffectiveEnd(c));
 
-  for (const cap of active) {
+  // Gather active + lingering captions
+  const active: Array<{ cap: CaptionSegment; isLingering: boolean; lingerProgress: number }> = [];
+  for (const cap of captions) {
+    const effEnd = getEffectiveEnd(cap);
+    if (t >= cap.start && t < effEnd) {
+      active.push({ cap, isLingering: false, lingerProgress: 0 });
+    } else if (t >= effEnd && t < effEnd + LINGER_DURATION) {
+      active.push({ cap, isLingering: true, lingerProgress: (t - effEnd) / LINGER_DURATION });
+    }
+  }
+  active.sort((a, b) => a.cap.start - b.cap.start);
+
+  // Assign Y positions
+  for (let i = 0; i < active.length; i++) {
+    const { cap, isLingering, lingerProgress } = active[i];
+    let yPct = BASE_Y_PCT;
+    if (active.length >= 2) {
+      // Find the newest non-lingering index
+      let bottomIdx = active.length - 1;
+      for (let j = active.length - 1; j >= 0; j--) {
+        if (!active[j].isLingering) { bottomIdx = j; break; }
+      }
+      yPct = i === bottomIdx ? BASE_Y_PCT : TOP_Y_PCT;
+    }
+
     const chunks = getChunks(cap.text);
     const chunkDur = getChunkDur(cap);
     const chunkIdx = Math.min(Math.floor((t - cap.start) / chunkDur), chunks.length - 1);
@@ -65,15 +92,23 @@ function drawCaptionsOnFrame(
       displayText = displayText.slice(0, visibleCount);
     }
 
+    // Auto-scale font for longer text
+    const charCount = displayText.length;
+    let fontSize = Math.max(10, Math.round(cap.fontSize * scale));
+    if (charCount > 12) fontSize = Math.max(10, Math.round(fontSize * (12 / charCount)));
+    else if (charCount > 8) fontSize = Math.max(10, Math.round(fontSize * 0.85));
+
     const fontName = FONT_CSS[cap.fontFamily ?? "russo-one"] ?? "'Russo One'";
     const needsCaps = CAPS_FONTS.has(cap.fontFamily ?? "russo-one");
     const textToRender = needsCaps ? displayText.toUpperCase() : displayText;
 
-    const fontSize = Math.max(10, Math.round(cap.fontSize * scale));
-    const x = (cap.posX / 100) * canvasW;
-    const y = (cap.posY / 100) * canvasH;
+    const x = (50 / 100) * canvasW; // always centered
+    const y = (yPct / 100) * canvasH;
+
+    const alpha = isLingering ? Math.max(0, 1 - lingerProgress) : 1;
 
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.font = `bold ${fontSize}px ${fontName}, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
