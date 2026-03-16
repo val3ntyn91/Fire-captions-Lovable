@@ -268,16 +268,22 @@ function CaptionBlock({
   const motionProps = getMotionProps(cap.style);
 
   return (
-    <motion.div
-      key={`${cap.id}-${chunkIdx}`}
-      {...motionProps}
+    <div
       style={{
         position: "absolute",
         left: "50%",
         top: `${displayY}%`,
         transform: "translateX(-50%) translateY(-50%)",
-        cursor: isPaused ? "grab" : "default",
         zIndex: isSelected ? 20 : 10,
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+    <motion.div
+      key={`${cap.id}-${chunkIdx}`}
+      {...motionProps}
+      style={{
+        cursor: isPaused ? "grab" : "default",
       }}
       onMouseDown={onBodyMouseDown}
     >
