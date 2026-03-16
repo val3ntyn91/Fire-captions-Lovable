@@ -8,6 +8,8 @@ const MAX_CHARS = 20;
 const AUTO_STYLES: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
+  "bounce-drop", "glitch", "wave", "neon-glow",
+  "spin-in", "elastic", "fade-scale", "stomp",
 ];
 
 export function Step1Editor() {

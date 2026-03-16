@@ -33,9 +33,15 @@ const FONT_CSS: Record<string, string> = {
   "oswald": "Oswald",
   "permanent-marker": "'Permanent Marker'",
   "inter": "Inter",
+  "righteous": "Righteous",
+  "bungee": "Bungee",
+  "passion-one": "'Passion One'",
+  "black-ops-one": "'Black Ops One'",
+  "alfa-slab": "'Alfa Slab One'",
+  "monoton": "Monoton",
 };
 
-const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald"]);
+const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald", "bungee", "passion-one", "black-ops-one", "alfa-slab"]);
 
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,

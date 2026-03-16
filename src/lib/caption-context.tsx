@@ -8,7 +8,15 @@ export type StylePreset =
   | "typewriter"
   | "slide-in"
   | "zoom-pulse"
-  | "shake";
+  | "shake"
+  | "bounce-drop"
+  | "glitch"
+  | "wave"
+  | "neon-glow"
+  | "spin-in"
+  | "elastic"
+  | "fade-scale"
+  | "stomp";
 
 export type FontChoice =
   | "russo-one"
@@ -17,7 +25,13 @@ export type FontChoice =
   | "bangers"
   | "oswald"
   | "permanent-marker"
-  | "inter";
+  | "inter"
+  | "righteous"
+  | "bungee"
+  | "passion-one"
+  | "black-ops-one"
+  | "alfa-slab"
+  | "monoton";
 
 export interface CaptionSegment {
   id: string;
