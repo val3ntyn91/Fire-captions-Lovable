@@ -302,7 +302,7 @@ function CaptionBlock({
       <span
         style={{
           fontFamily: fontInfo.css,
-          fontSize: `${cap.fontSize}px`,
+          fontSize: `${scaledFontSize}px`,
           fontWeight: "bold",
           color: wordColor,
           textShadow,
