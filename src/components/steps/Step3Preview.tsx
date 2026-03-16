@@ -231,14 +231,6 @@ function CaptionBlock({
   const isFlicker = cap.style === "energetic-flicker";
   const isTypewriter = cap.style === "typewriter";
 
-  // Auto-scale font size: reduce when more characters are shown
-  const charCount = displayChunk.length;
-  const scaledFontSize = charCount > 12
-    ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
-    : charCount > 8
-    ? Math.max(8, Math.round(cap.fontSize * 0.85))
-    : cap.fontSize;
-
   let displayChunk = rawChunk;
   let showCursor = false;
   if (isTypewriter) {
@@ -248,6 +240,14 @@ function CaptionBlock({
     displayChunk = rawChunk.slice(0, visibleCount);
     showCursor = visibleCount < rawChunk.length;
   }
+
+  // Auto-scale font size: reduce when more characters are shown
+  const charCount = displayChunk.length;
+  const scaledFontSize = charCount > 12
+    ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
+    : charCount > 8
+    ? Math.max(8, Math.round(cap.fontSize * 0.85))
+    : cap.fontSize;
 
   const textTransform = fontInfo.caps ? ("uppercase" as const) : ("none" as const);
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
