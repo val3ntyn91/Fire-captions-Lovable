@@ -142,7 +142,7 @@ function getMotionProps(style: StylePreset) {
     case "bounce-drop":
       return {
         initial: { y: -60, opacity: 0 },
-        animate: { y: [−60, 8, -4, 2, 0], opacity: 1 },
+        animate: { y: [-60, 8, -4, 2, 0], opacity: 1 },
         exit: { y: 40, opacity: 0, transition: { duration: 0.1 } },
         transition: { type: "tween" as const, duration: 0.5 },
       };
