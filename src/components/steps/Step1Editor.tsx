@@ -12,15 +12,31 @@ const AUTO_STYLES: StylePreset[] = [
   "spin-in", "elastic", "fade-scale", "stomp",
 ];
 
+const ALL_FONTS: FontChoice[] = [
+  "russo-one", "bebas-neue", "anton", "bangers", "oswald",
+  "permanent-marker", "inter", "righteous", "bungee",
+  "passion-one", "black-ops-one", "alfa-slab", "monoton",
+];
+
+const ALL_COLORS = [
+  "#FFE033", "#FF6B35", "#00E5FF", "#FF3366", "#7FFF00",
+  "#FFFFFF", "#A855F7", "#F97316", "#EF4444", "#3B82F6",
+  "#FACC15", "#14B8A6",
+];
+
+function randomFrom<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 export function Step1Editor() {
   const { captions, addCaption, updateCaption, removeCaption, setCurrentStep } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
 
-  const defaultCap = (style: StylePreset = "bold-pop") => ({
-    style,
-    fontFamily: "russo-one" as FontChoice,
-    color: "#ffffff",
-    highlightColor: "#FFE033",
+  const randomCap = () => ({
+    style: randomFrom(AUTO_STYLES),
+    fontFamily: randomFrom(ALL_FONTS),
+    color: randomFrom(ALL_COLORS),
+    highlightColor: randomFrom(ALL_COLORS),
     fontSize: 20,
     outline: true,
     posX: 50,
@@ -50,10 +66,9 @@ export function Step1Editor() {
     if (!bulkText.trim()) return;
     const lines = splitToLines(bulkText);
     let currentTime = 0;
-    lines.forEach((line, idx) => {
-      const style = AUTO_STYLES[idx % AUTO_STYLES.length];
+    lines.forEach((line) => {
       const duration = 1.2;
-      addCaption({ text: line, start: currentTime, end: currentTime + duration, ...defaultCap(style) });
+      addCaption({ text: line, start: currentTime, end: currentTime + duration, ...randomCap() });
       currentTime += duration + 0.05;
     });
     setBulkText("");
@@ -61,7 +76,7 @@ export function Step1Editor() {
 
   const handleAddNew = () => {
     const lastEnd = captions.length > 0 ? captions[captions.length - 1].end : 0;
-    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...defaultCap() });
+    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...randomCap() });
   };
 
   return (

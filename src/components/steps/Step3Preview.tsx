@@ -241,6 +241,14 @@ function CaptionBlock({
     showCursor = visibleCount < rawChunk.length;
   }
 
+  // Auto-scale font size: reduce when more characters are shown
+  const charCount = displayChunk.length;
+  const scaledFontSize = charCount > 12
+    ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
+    : charCount > 8
+    ? Math.max(8, Math.round(cap.fontSize * 0.85))
+    : cap.fontSize;
+
   const textTransform = fontInfo.caps ? ("uppercase" as const) : ("none" as const);
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
 
@@ -260,16 +268,22 @@ function CaptionBlock({
   const motionProps = getMotionProps(cap.style);
 
   return (
-    <motion.div
-      key={`${cap.id}-${chunkIdx}`}
-      {...motionProps}
+    <div
       style={{
         position: "absolute",
         left: "50%",
         top: `${displayY}%`,
         transform: "translateX(-50%) translateY(-50%)",
-        cursor: isPaused ? "grab" : "default",
         zIndex: isSelected ? 20 : 10,
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+    <motion.div
+      key={`${cap.id}-${chunkIdx}`}
+      {...motionProps}
+      style={{
+        cursor: isPaused ? "grab" : "default",
       }}
       onMouseDown={onBodyMouseDown}
     >
@@ -294,7 +308,7 @@ function CaptionBlock({
       <span
         style={{
           fontFamily: fontInfo.css,
-          fontSize: `${cap.fontSize}px`,
+          fontSize: `${scaledFontSize}px`,
           fontWeight: "bold",
           color: wordColor,
           textShadow,
@@ -309,6 +323,7 @@ function CaptionBlock({
         )}
       </span>
     </motion.div>
+    </div>
   );
 }
 
