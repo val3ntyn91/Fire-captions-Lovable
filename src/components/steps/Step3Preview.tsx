@@ -87,19 +87,50 @@ function getEffectiveEnd(cap: CaptionSegment): number {
   return cap.start + getChunks(cap.text).length * getChunkDur(cap);
 }
 
-function stackCaptions(caps: CaptionSegment[]): Array<CaptionSegment & { displayY: number }> {
-  if (caps.length <= 1) return caps.map((c) => ({ ...c, displayY: c.posY }));
-  const sorted = [...caps].sort((a, b) => a.posY - b.posY);
-  const placed: Array<CaptionSegment & { displayY: number }> = [];
-  for (const cap of sorted) {
-    let y = cap.posY;
-    for (const prev of placed) {
-      const minGap = ((cap.fontSize + prev.fontSize) * 0.5) / FRAME_H * 100 + 2;
-      if (Math.abs(y - prev.displayY) < minGap) y = prev.displayY + minGap;
+function getActiveWithLinger(
+  captions: CaptionSegment[],
+  t: number
+): Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> {
+  // Find captions that are either actively showing or lingering (within 1s after their end)
+  const active: Array<CaptionSegment & { isLingering: boolean; lingerProgress: number; effectiveEnd: number }> = [];
+
+  for (const cap of captions) {
+    const effEnd = getEffectiveEnd(cap);
+    if (t >= cap.start && t < effEnd) {
+      active.push({ ...cap, isLingering: false, lingerProgress: 0, effectiveEnd: effEnd });
+    } else if (t >= effEnd && t < effEnd + LINGER_DURATION) {
+      const progress = (t - effEnd) / LINGER_DURATION; // 0→1 as it fades
+      active.push({ ...cap, isLingering: true, lingerProgress: progress, effectiveEnd: effEnd });
     }
-    placed.push({ ...cap, displayY: clamp(y, 3, 97) });
   }
-  return placed;
+
+  // Sort by start time so older captions are first
+  active.sort((a, b) => a.start - b.start);
+
+  // Assign vertical positions: lingering captions go to top slot, current ones to bottom slot
+  const BASE_Y = 75; // bottom position (percentage)
+  const TOP_Y = 58;  // top position for lingering caption
+  const GAP = 17;    // gap between slots
+
+  const result: Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> = [];
+
+  if (active.length === 1) {
+    result.push({ ...active[0], displayY: BASE_Y });
+  } else if (active.length >= 2) {
+    // Most recent non-lingering caption gets bottom, lingering gets top
+    let bottomIdx = -1;
+    for (let i = active.length - 1; i >= 0; i--) {
+      if (!active[i].isLingering) { bottomIdx = i; break; }
+    }
+    if (bottomIdx === -1) bottomIdx = active.length - 1; // all lingering, newest at bottom
+
+    for (let i = 0; i < active.length; i++) {
+      const slotY = i === bottomIdx ? BASE_Y : TOP_Y;
+      result.push({ ...active[i], displayY: slotY });
+    }
+  }
+
+  return result;
 }
 
 function getMotionProps(style: StylePreset) {
