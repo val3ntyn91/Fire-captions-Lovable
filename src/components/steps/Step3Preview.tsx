@@ -182,9 +182,9 @@ function CaptionBlock({
       {...motionProps}
       style={{
         position: "absolute",
-        left: `${cap.posX}%`,
+        left: "50%",
         top: `${displayY}%`,
-        transform: "translate(-50%, -50%)",
+        transform: "translateX(-50%) translateY(-50%)",
         cursor: isPaused ? "grab" : "default",
         zIndex: isSelected ? 20 : 10,
       }}
