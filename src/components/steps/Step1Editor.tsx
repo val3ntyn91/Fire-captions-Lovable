@@ -66,10 +66,9 @@ export function Step1Editor() {
     if (!bulkText.trim()) return;
     const lines = splitToLines(bulkText);
     let currentTime = 0;
-    lines.forEach((line, idx) => {
-      const style = AUTO_STYLES[idx % AUTO_STYLES.length];
+    lines.forEach((line) => {
       const duration = 1.2;
-      addCaption({ text: line, start: currentTime, end: currentTime + duration, ...defaultCap(style) });
+      addCaption({ text: line, start: currentTime, end: currentTime + duration, ...randomCap() });
       currentTime += duration + 0.05;
     });
     setBulkText("");
