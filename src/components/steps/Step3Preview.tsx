@@ -470,8 +470,6 @@ export function Step3Preview() {
                 currentTime={currentTime}
                 isSelected={selectedId === item.id}
                 isPaused={isPaused}
-                isLingering={item.isLingering}
-                lingerProgress={item.lingerProgress}
                 onBodyMouseDown={(e) => onBodyMouseDown(e, item.id)}
                 onCornerMouseDown={(e) => onCornerMouseDown(e, item.id)}
               />

@@ -90,7 +90,7 @@ function drawCaptionsOnFrame(
     const x = (50 / 100) * canvasW; // always centered
     const y = (yPct / 100) * canvasH;
 
-    const alpha = isLingering ? Math.max(0, 1 - lingerProgress) : 1;
+    const alpha = 1;
 
     ctx.save();
     ctx.globalAlpha = alpha;
