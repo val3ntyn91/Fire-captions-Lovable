@@ -87,42 +87,17 @@ function getEffectiveEnd(cap: CaptionSegment): number {
   return cap.start + getChunks(cap.text).length * getChunkDur(cap);
 }
 
-function getActiveWithLinger(
+function getActiveCaptions(
   captions: CaptionSegment[],
   t: number
-): Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> {
-  // Find captions that are either actively showing or lingering (within 1s after their end)
-  const active: Array<CaptionSegment & { isLingering: boolean; lingerProgress: number; effectiveEnd: number }> = [];
+): Array<CaptionSegment & { displayY: number }> {
+  const BASE_Y = 75;
+  const result: Array<CaptionSegment & { displayY: number }> = [];
 
   for (const cap of captions) {
     const effEnd = getEffectiveEnd(cap);
     if (t >= cap.start && t < effEnd) {
-      active.push({ ...cap, isLingering: false, lingerProgress: 0, effectiveEnd: effEnd });
-    } else if (t >= effEnd && t < effEnd + LINGER_DURATION) {
-      const progress = (t - effEnd) / LINGER_DURATION; // 0→1 as it fades
-      active.push({ ...cap, isLingering: true, lingerProgress: progress, effectiveEnd: effEnd });
-    }
-  }
-
-  // Sort by start time so older captions are first
-  active.sort((a, b) => a.start - b.start);
-
-  // Lingering caption stays at its original position (top), new one appears just below
-  const BASE_Y = 75; // main position
-  const GAP = 8;     // half the previous gap
-
-  const result: Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> = [];
-
-  if (active.length === 1) {
-    result.push({ ...active[0], displayY: BASE_Y });
-  } else if (active.length >= 2) {
-    // Lingering captions keep BASE_Y, new caption goes below
-    for (const item of active) {
-      if (item.isLingering) {
-        result.push({ ...item, displayY: BASE_Y });
-      } else {
-        result.push({ ...item, displayY: BASE_Y + GAP });
-      }
+      result.push({ ...cap, displayY: BASE_Y });
     }
   }
 
