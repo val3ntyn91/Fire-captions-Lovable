@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const FRAME_W = 270;
 const FRAME_H = 480;
 const MAX_CHARS = 20;
-const LINGER_DURATION = 1; // seconds the previous caption stays visible
+
 
 function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
@@ -87,42 +87,17 @@ function getEffectiveEnd(cap: CaptionSegment): number {
   return cap.start + getChunks(cap.text).length * getChunkDur(cap);
 }
 
-function getActiveWithLinger(
+function getActiveCaptions(
   captions: CaptionSegment[],
   t: number
-): Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> {
-  // Find captions that are either actively showing or lingering (within 1s after their end)
-  const active: Array<CaptionSegment & { isLingering: boolean; lingerProgress: number; effectiveEnd: number }> = [];
+): Array<CaptionSegment & { displayY: number }> {
+  const BASE_Y = 75;
+  const result: Array<CaptionSegment & { displayY: number }> = [];
 
   for (const cap of captions) {
     const effEnd = getEffectiveEnd(cap);
     if (t >= cap.start && t < effEnd) {
-      active.push({ ...cap, isLingering: false, lingerProgress: 0, effectiveEnd: effEnd });
-    } else if (t >= effEnd && t < effEnd + LINGER_DURATION) {
-      const progress = (t - effEnd) / LINGER_DURATION; // 0→1 as it fades
-      active.push({ ...cap, isLingering: true, lingerProgress: progress, effectiveEnd: effEnd });
-    }
-  }
-
-  // Sort by start time so older captions are first
-  active.sort((a, b) => a.start - b.start);
-
-  // Lingering caption stays at its original position (top), new one appears just below
-  const BASE_Y = 75; // main position
-  const GAP = 8;     // half the previous gap
-
-  const result: Array<CaptionSegment & { displayY: number; isLingering: boolean; lingerProgress: number }> = [];
-
-  if (active.length === 1) {
-    result.push({ ...active[0], displayY: BASE_Y });
-  } else if (active.length >= 2) {
-    // Lingering captions keep BASE_Y, new caption goes below
-    for (const item of active) {
-      if (item.isLingering) {
-        result.push({ ...item, displayY: BASE_Y });
-      } else {
-        result.push({ ...item, displayY: BASE_Y + GAP });
-      }
+      result.push({ ...cap, displayY: BASE_Y });
     }
   }
 
@@ -239,14 +214,12 @@ interface CaptionBlockProps {
   currentTime: number;
   isSelected: boolean;
   isPaused: boolean;
-  isLingering: boolean;
-  lingerProgress: number;
   onBodyMouseDown: (e: React.MouseEvent) => void;
   onCornerMouseDown: (e: React.MouseEvent) => void;
 }
 
 function CaptionBlock({
-  cap, displayY, currentTime, isSelected, isPaused, isLingering, lingerProgress, onBodyMouseDown, onCornerMouseDown,
+  cap, displayY, currentTime, isSelected, isPaused, onBodyMouseDown, onCornerMouseDown,
 }: CaptionBlockProps) {
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
@@ -297,9 +270,6 @@ function CaptionBlock({
 
   const motionProps = getMotionProps(cap.style);
 
-  // For lingering captions, override animation to fade out
-  const lingerOpacity = isLingering ? Math.max(0, 1 - lingerProgress) : 1;
-
   return (
     <div
       style={{
@@ -307,9 +277,7 @@ function CaptionBlock({
         left: "50%",
         top: `${displayY}%`,
         transform: "translateX(-50%) translateY(-50%)",
-        opacity: lingerOpacity,
-        transition: isLingering ? "opacity 0.3s ease-out" : undefined,
-        zIndex: isSelected ? 20 : isLingering ? 5 : 10,
+        zIndex: isSelected ? 20 : 10,
         display: "flex",
         justifyContent: "center",
       }}
@@ -382,7 +350,7 @@ export function Step3Preview() {
     capId: string; startY: number; startFontSize: number;
   } | null>(null);
 
-  const stackedCaptions = getActiveWithLinger(captions, currentTime);
+  const stackedCaptions = getActiveCaptions(captions, currentTime);
   const selectedCap = captions.find((c) => c.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -502,8 +470,6 @@ export function Step3Preview() {
                 currentTime={currentTime}
                 isSelected={selectedId === item.id}
                 isPaused={isPaused}
-                isLingering={item.isLingering}
-                lingerProgress={item.lingerProgress}
                 onBodyMouseDown={(e) => onBodyMouseDown(e, item.id)}
                 onCornerMouseDown={(e) => onCornerMouseDown(e, item.id)}
               />
