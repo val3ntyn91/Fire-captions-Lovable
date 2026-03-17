@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Link, Unlink } from "lucide-react";
 import { motion } from "framer-motion";
 
 const MAX_CHARS = 20;
@@ -28,9 +28,13 @@ function randomFrom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+// Simple color for group badges
+const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
+
 export function Step1Editor() {
   const { captions, addCaption, updateCaption, removeCaption, setCurrentStep } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const randomCap = () => ({
     style: randomFrom(AUTO_STYLES),
@@ -42,6 +46,7 @@ export function Step1Editor() {
     posX: 50,
     posY: 75,
     wordDuration: 1.2,
+    groupId: null as string | null,
   });
 
   const splitToLines = (text: string): string[] => {
@@ -79,6 +84,47 @@ export function Step1Editor() {
     addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...randomCap() });
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleGroup = () => {
+    if (selectedIds.size < 2) return;
+    const groupId = Math.random().toString(36).substr(2, 6);
+    // Align timing: all grouped captions share the earliest start
+    const selected = captions.filter((c) => selectedIds.has(c.id));
+    const earliestStart = Math.min(...selected.map((c) => c.start));
+    const latestEnd = Math.max(...selected.map((c) => c.end));
+    for (const cap of selected) {
+      updateCaption(cap.id, { groupId, start: earliestStart, end: latestEnd });
+    }
+    setSelectedIds(new Set());
+  };
+
+  const handleUngroup = () => {
+    for (const id of selectedIds) {
+      updateCaption(id, { groupId: null });
+    }
+    setSelectedIds(new Set());
+  };
+
+  // Get unique group IDs for color mapping
+  const groupColorMap = new Map<string, string>();
+  let colorIdx = 0;
+  for (const cap of captions) {
+    if (cap.groupId && !groupColorMap.has(cap.groupId)) {
+      groupColorMap.set(cap.groupId, GROUP_COLORS[colorIdx % GROUP_COLORS.length]);
+      colorIdx++;
+    }
+  }
+
+  const anySelectedHasGroup = [...selectedIds].some((id) => captions.find((c) => c.id === id)?.groupId);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -112,13 +158,39 @@ export function Step1Editor() {
           <h3 className="font-display text-lg tracking-wide text-foreground">
             Captions ({captions.length})
           </h3>
-          <button
-            onClick={handleAddNew}
-            className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-foreground transition-colors hover:bg-secondary/70"
-          >
-            <Plus className="h-4 w-4" /> Add
-          </button>
+          <div className="flex items-center gap-2">
+            {selectedIds.size >= 2 && (
+              <button
+                onClick={handleGroup}
+                className="flex items-center gap-1 rounded-lg bg-primary/20 px-2.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30"
+                title="Group selected captions"
+              >
+                <Link className="h-3.5 w-3.5" /> Group
+              </button>
+            )}
+            {anySelectedHasGroup && selectedIds.size > 0 && (
+              <button
+                onClick={handleUngroup}
+                className="flex items-center gap-1 rounded-lg bg-destructive/20 px-2.5 py-1.5 text-xs font-bold text-destructive transition-colors hover:bg-destructive/30"
+                title="Ungroup selected captions"
+              >
+                <Unlink className="h-3.5 w-3.5" /> Ungroup
+              </button>
+            )}
+            <button
+              onClick={handleAddNew}
+              className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-foreground transition-colors hover:bg-secondary/70"
+            >
+              <Plus className="h-4 w-4" /> Add
+            </button>
+          </div>
         </div>
+
+        {selectedIds.size > 0 && (
+          <p className="mb-2 text-xs text-muted-foreground">
+            {selectedIds.size} selected — {selectedIds.size >= 2 ? "click Group to stack them" : "select 1 more to group"}
+          </p>
+        )}
 
         <div className="max-h-64 space-y-2 overflow-y-auto">
           {captions.length === 0 && (
@@ -126,26 +198,47 @@ export function Step1Editor() {
               No captions yet. Use Quick Split or add manually.
             </p>
           )}
-          {captions.map((cap, idx) => (
-            <div
-              key={cap.id}
-              className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2"
-            >
-              <span className="text-xs font-bold text-primary">{idx + 1}</span>
-              <input
-                value={cap.text}
-                onChange={(e) => updateCaption(cap.id, { text: e.target.value.slice(0, MAX_CHARS) })}
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none"
-              />
-              <span className="text-xs text-muted-foreground">{cap.start.toFixed(1)}s</span>
-              <button
-                onClick={() => removeCaption(cap.id)}
-                className="text-muted-foreground transition-colors hover:text-destructive"
+          {captions.map((cap, idx) => {
+            const isSelected = selectedIds.has(cap.id);
+            const groupColor = cap.groupId ? groupColorMap.get(cap.groupId) : undefined;
+            return (
+              <div
+                key={cap.id}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                  isSelected
+                    ? "border-primary bg-primary/10"
+                    : "border-border bg-background"
+                }`}
               >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => toggleSelect(cap.id)}
+                  className="h-3.5 w-3.5 accent-primary"
+                />
+                {groupColor && (
+                  <span
+                    className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: groupColor }}
+                    title={`Group ${cap.groupId}`}
+                  />
+                )}
+                <span className="text-xs font-bold text-primary">{idx + 1}</span>
+                <input
+                  value={cap.text}
+                  onChange={(e) => updateCaption(cap.id, { text: e.target.value.slice(0, MAX_CHARS) })}
+                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none"
+                />
+                <span className="text-xs text-muted-foreground">{cap.start.toFixed(1)}s</span>
+                <button
+                  onClick={() => removeCaption(cap.id)}
+                  className="text-muted-foreground transition-colors hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <div className="mt-6 flex justify-end">
