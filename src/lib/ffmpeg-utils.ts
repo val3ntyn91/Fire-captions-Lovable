@@ -45,22 +45,52 @@ const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswa
 
 const BASE_Y_PCT = 75;
 const GAP_PCT = 6;
+const CAPTION_DELAY = 0.7;
+const GROUP_STAGGER = 0.3;
+
+function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
+  const groupCaps = captions.filter(c => c.groupId === groupId);
+  const groupStart = Math.min(...groupCaps.map(c => c.start));
+  let nextStart = Infinity;
+  for (const cap of captions) {
+    if (cap.groupId !== groupId && cap.start > groupStart) {
+      nextStart = Math.min(nextStart, cap.start);
+    }
+  }
+  if (nextStart === Infinity) {
+    return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
+  }
+  return nextStart;
+}
 
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
   captions: CaptionSegment[],
-  t: number,
+  rawT: number,
   canvasW: number,
   canvasH: number
 ) {
   const scale = canvasW / 270;
+  const t = rawT - CAPTION_DELAY;
+  if (t < 0) return;
 
   // Gather active captions
   const active: CaptionSegment[] = [];
   for (const cap of captions) {
-    const effEnd = getEffectiveEnd(cap);
-    if (t >= cap.start && t < effEnd) {
-      active.push(cap);
+    if (cap.groupId) {
+      const groupCaps = captions.filter(c => c.groupId === cap.groupId);
+      groupCaps.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+      const idx = groupCaps.indexOf(cap);
+      const staggeredStart = cap.start + idx * GROUP_STAGGER;
+      const groupEnd = getGroupEndTime(cap.groupId, captions);
+      if (t >= staggeredStart && t < groupEnd) {
+        active.push(cap);
+      }
+    } else {
+      const effEnd = getEffectiveEnd(cap);
+      if (t >= cap.start && t < effEnd) {
+        active.push(cap);
+      }
     }
   }
 

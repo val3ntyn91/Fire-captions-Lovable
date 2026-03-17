@@ -87,20 +87,55 @@ function getEffectiveEnd(cap: CaptionSegment): number {
   return cap.start + getChunks(cap.text).length * getChunkDur(cap);
 }
 
+const CAPTION_DELAY = 0.7;
+const GROUP_STAGGER = 0.3;
+
+function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
+  // Find the earliest start of any caption NOT in this group that starts after the group's start
+  const groupCaps = captions.filter(c => c.groupId === groupId);
+  const groupStart = Math.min(...groupCaps.map(c => c.start));
+  let nextStart = Infinity;
+  for (const cap of captions) {
+    if (cap.groupId !== groupId && cap.start > groupStart) {
+      nextStart = Math.min(nextStart, cap.start);
+    }
+  }
+  if (nextStart === Infinity) {
+    // No next caption; use max effective end of group members
+    return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
+  }
+  return nextStart;
+}
+
 function getActiveCaptions(
   captions: CaptionSegment[],
-  t: number
+  rawT: number
 ): Array<CaptionSegment & { displayY: number }> {
   const BASE_Y = 75;
   const GAP = 6;
+  const t = rawT - CAPTION_DELAY;
+  if (t < 0) return [];
+
   const result: Array<CaptionSegment & { displayY: number }> = [];
 
   // Find all active captions
   const active: CaptionSegment[] = [];
   for (const cap of captions) {
-    const effEnd = getEffectiveEnd(cap);
-    if (t >= cap.start && t < effEnd) {
-      active.push(cap);
+    if (cap.groupId) {
+      // Grouped: stagger appearance, stay until group end
+      const groupCaps = captions.filter(c => c.groupId === cap.groupId);
+      groupCaps.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+      const idx = groupCaps.indexOf(cap);
+      const staggeredStart = cap.start + idx * GROUP_STAGGER;
+      const groupEnd = getGroupEndTime(cap.groupId, captions);
+      if (t >= staggeredStart && t < groupEnd) {
+        active.push(cap);
+      }
+    } else {
+      const effEnd = getEffectiveEnd(cap);
+      if (t >= cap.start && t < effEnd) {
+        active.push(cap);
+      }
     }
   }
 
@@ -117,14 +152,11 @@ function getActiveCaptions(
     }
   }
 
-  // Render ungrouped at BASE_Y
   for (const cap of ungrouped) {
     result.push({ ...cap, displayY: BASE_Y });
   }
 
-  // Render grouped captions stacked vertically
   for (const [, group] of grouped) {
-    // Sort by original order in captions array
     group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
     const totalHeight = group.length * GAP;
     const startY = BASE_Y - totalHeight / 2 + GAP / 2;
