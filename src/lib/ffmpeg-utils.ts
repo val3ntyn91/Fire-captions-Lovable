@@ -43,9 +43,7 @@ const FONT_CSS: Record<string, string> = {
 
 const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald", "bungee", "passion-one", "black-ops-one", "alfa-slab"]);
 
-const LINGER_DURATION = 1;
 const BASE_Y_PCT = 75;
-const GAP_PCT = 8;
 
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
