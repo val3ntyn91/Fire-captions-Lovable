@@ -270,9 +270,6 @@ function CaptionBlock({
 
   const motionProps = getMotionProps(cap.style);
 
-  // For lingering captions, override animation to fade out
-  const lingerOpacity = isLingering ? Math.max(0, 1 - lingerProgress) : 1;
-
   return (
     <div
       style={{
@@ -280,9 +277,7 @@ function CaptionBlock({
         left: "50%",
         top: `${displayY}%`,
         transform: "translateX(-50%) translateY(-50%)",
-        opacity: lingerOpacity,
-        transition: isLingering ? "opacity 0.3s ease-out" : undefined,
-        zIndex: isSelected ? 20 : isLingering ? 5 : 10,
+        zIndex: isSelected ? 20 : 10,
         display: "flex",
         justifyContent: "center",
       }}
