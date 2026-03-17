@@ -54,28 +54,17 @@ function drawCaptionsOnFrame(
 ) {
   const scale = canvasW / 270;
 
-  // Gather active + lingering captions
-  const active: Array<{ cap: CaptionSegment; isLingering: boolean; lingerProgress: number }> = [];
+  // Gather active captions
+  const active: Array<{ cap: CaptionSegment }> = [];
   for (const cap of captions) {
     const effEnd = getEffectiveEnd(cap);
     if (t >= cap.start && t < effEnd) {
-      active.push({ cap, isLingering: false, lingerProgress: 0 });
-    } else if (t >= effEnd && t < effEnd + LINGER_DURATION) {
-      active.push({ cap, isLingering: true, lingerProgress: (t - effEnd) / LINGER_DURATION });
+      active.push({ cap });
     }
   }
-  active.sort((a, b) => a.cap.start - b.cap.start);
 
-  // Assign Y positions
-  for (let i = 0; i < active.length; i++) {
-    const { cap, isLingering, lingerProgress } = active[i];
-    let yPct = BASE_Y_PCT;
-    if (active.length >= 2) {
-      // Lingering stays at BASE_Y, new caption goes below
-      if (!isLingering) {
-        yPct = BASE_Y_PCT + GAP_PCT;
-      }
-    }
+  for (const { cap } of active) {
+    const yPct = BASE_Y_PCT;
 
     const chunks = getChunks(cap.text);
     const chunkDur = getChunkDur(cap);
