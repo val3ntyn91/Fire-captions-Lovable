@@ -92,13 +92,45 @@ function getActiveCaptions(
   t: number
 ): Array<CaptionSegment & { displayY: number }> {
   const BASE_Y = 75;
+  const GAP = 6;
   const result: Array<CaptionSegment & { displayY: number }> = [];
 
+  // Find all active captions
+  const active: CaptionSegment[] = [];
   for (const cap of captions) {
     const effEnd = getEffectiveEnd(cap);
     if (t >= cap.start && t < effEnd) {
-      result.push({ ...cap, displayY: BASE_Y });
+      active.push(cap);
     }
+  }
+
+  // Group by groupId
+  const grouped = new Map<string, CaptionSegment[]>();
+  const ungrouped: CaptionSegment[] = [];
+  for (const cap of active) {
+    if (cap.groupId) {
+      const arr = grouped.get(cap.groupId) || [];
+      arr.push(cap);
+      grouped.set(cap.groupId, arr);
+    } else {
+      ungrouped.push(cap);
+    }
+  }
+
+  // Render ungrouped at BASE_Y
+  for (const cap of ungrouped) {
+    result.push({ ...cap, displayY: BASE_Y });
+  }
+
+  // Render grouped captions stacked vertically
+  for (const [, group] of grouped) {
+    // Sort by original order in captions array
+    group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+    const totalHeight = group.length * GAP;
+    const startY = BASE_Y - totalHeight / 2 + GAP / 2;
+    group.forEach((cap, i) => {
+      result.push({ ...cap, displayY: startY + i * GAP });
+    });
   }
 
   return result;

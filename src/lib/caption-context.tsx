@@ -47,6 +47,7 @@ export interface CaptionSegment {
   posX: number;
   posY: number;
   wordDuration: number | null;
+  groupId: string | null;
 }
 
 interface CaptionContextType {

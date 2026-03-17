@@ -44,6 +44,7 @@ const FONT_CSS: Record<string, string> = {
 const CAPS_FONTS = new Set(["russo-one", "bebas-neue", "anton", "bangers", "oswald", "bungee", "passion-one", "black-ops-one", "alfa-slab"]);
 
 const BASE_Y_PCT = 75;
+const GAP_PCT = 6;
 
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
@@ -55,16 +56,41 @@ function drawCaptionsOnFrame(
   const scale = canvasW / 270;
 
   // Gather active captions
-  const active: Array<{ cap: CaptionSegment }> = [];
+  const active: CaptionSegment[] = [];
   for (const cap of captions) {
     const effEnd = getEffectiveEnd(cap);
     if (t >= cap.start && t < effEnd) {
-      active.push({ cap });
+      active.push(cap);
     }
   }
 
-  for (const { cap } of active) {
-    const yPct = BASE_Y_PCT;
+  // Build position map with grouping
+  const posMap = new Map<string, number>();
+  const grouped = new Map<string, CaptionSegment[]>();
+  const ungrouped: CaptionSegment[] = [];
+  for (const cap of active) {
+    if (cap.groupId) {
+      const arr = grouped.get(cap.groupId) || [];
+      arr.push(cap);
+      grouped.set(cap.groupId, arr);
+    } else {
+      ungrouped.push(cap);
+    }
+  }
+  for (const cap of ungrouped) {
+    posMap.set(cap.id, BASE_Y_PCT);
+  }
+  for (const [, group] of grouped) {
+    group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+    const totalHeight = group.length * GAP_PCT;
+    const startY = BASE_Y_PCT - totalHeight / 2 + GAP_PCT / 2;
+    group.forEach((cap, i) => {
+      posMap.set(cap.id, startY + i * GAP_PCT);
+    });
+  }
+
+  for (const cap of active) {
+    const yPct = posMap.get(cap.id) ?? BASE_Y_PCT;
 
     const chunks = getChunks(cap.text);
     const chunkDur = getChunkDur(cap);
