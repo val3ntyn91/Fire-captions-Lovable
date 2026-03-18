@@ -33,7 +33,7 @@ export function Step4Export() {
     if (!resultUrl) return;
     const a = document.createElement('a');
     a.href = resultUrl;
-    a.download = `Fire_Captions_${resolution}.webm`;
+    a.download = `Fire_Captions_${resolution}.mp4`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

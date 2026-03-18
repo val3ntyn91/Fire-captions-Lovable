@@ -1,4 +1,4 @@
-import type { CaptionSegment } from './caption-context';
+import type { CaptionSegment, StylePreset } from './caption-context';
 
 const MAX_CHARS = 20;
 
@@ -63,6 +63,146 @@ function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   return nextStart;
 }
 
+// Interpolate through a keyframe array based on progress [0..1]
+function interpArray(arr: number[], progress: number): number {
+  if (arr.length === 1) return arr[0];
+  const p = Math.max(0, Math.min(1, progress));
+  const segment = p * (arr.length - 1);
+  const idx = Math.floor(segment);
+  const frac = segment - idx;
+  if (idx >= arr.length - 1) return arr[arr.length - 1];
+  return arr[idx] + (arr[idx + 1] - arr[idx]) * frac;
+}
+
+interface AnimTransform {
+  scale: number;
+  scaleX: number;
+  opacity: number;
+  x: number;
+  y: number;
+  rotate: number;
+  skewX: number;
+}
+
+function getAnimTransform(style: StylePreset, elapsed: number, chunkDur: number): AnimTransform {
+  const result: AnimTransform = { scale: 1, scaleX: 1, opacity: 1, x: 0, y: 0, rotate: 0, skewX: 0 };
+  
+  // Animation duration for the intro effect
+  let animDur = 0.3;
+  
+  switch (style) {
+    case "bold-pop":
+    case "karaoke": {
+      animDur = 0.35;
+      const p = Math.min(1, elapsed / animDur);
+      result.scale = interpArray([0.3, 1.22, 1], p);
+      result.opacity = Math.min(1, elapsed / 0.08);
+      result.y = interpArray([14, 0], Math.min(1, elapsed / 0.15));
+      break;
+    }
+    case "energetic-flicker": {
+      animDur = 0.18;
+      const p = Math.min(1, elapsed / animDur);
+      result.opacity = interpArray([0, 1, 0.65, 1], p);
+      result.rotate = interpArray([-4, 3, 0], p);
+      result.scale = interpArray([0.85, 1.06, 1], p);
+      break;
+    }
+    case "slide-in": {
+      animDur = 0.3;
+      const p = Math.min(1, elapsed / animDur);
+      // spring-like ease
+      const ease = 1 - Math.pow(1 - p, 3);
+      result.x = -90 * (1 - ease);
+      result.opacity = Math.min(1, elapsed / 0.1);
+      break;
+    }
+    case "zoom-pulse": {
+      animDur = 0.42;
+      const p = Math.min(1, elapsed / animDur);
+      result.scale = interpArray([0, 1.35, 0.92, 1.06, 1], p);
+      result.opacity = Math.min(1, elapsed / 0.08);
+      break;
+    }
+    case "shake": {
+      animDur = 0.32;
+      const p = Math.min(1, elapsed / animDur);
+      result.opacity = Math.min(1, elapsed / 0.06);
+      result.x = interpArray([0, -7, 7, -5, 5, -3, 3, 0], p);
+      break;
+    }
+    case "bounce-drop": {
+      animDur = 0.5;
+      const p = Math.min(1, elapsed / animDur);
+      result.y = interpArray([-60, 8, -4, 2, 0], p);
+      result.opacity = Math.min(1, elapsed / 0.08);
+      break;
+    }
+    case "glitch": {
+      animDur = 0.3;
+      const p = Math.min(1, elapsed / animDur);
+      result.opacity = interpArray([0, 1, 0.7, 1, 0.8, 1], p);
+      result.x = interpArray([0, -4, 6, -2, 3, 0], p);
+      result.skewX = interpArray([0, -8, 5, -3, 0], p);
+      break;
+    }
+    case "wave": {
+      animDur = 0.5;
+      const p = Math.min(1, elapsed / animDur);
+      result.y = interpArray([20, -6, 3, -1, 0], p);
+      result.opacity = Math.min(1, elapsed / 0.08);
+      result.rotate = interpArray([-3, 2, -1, 0], p);
+      break;
+    }
+    case "neon-glow": {
+      animDur = 0.4;
+      const p = Math.min(1, elapsed / animDur);
+      result.opacity = interpArray([0, 1, 0.7, 1], p);
+      result.scale = interpArray([0.9, 1.05, 1], p);
+      break;
+    }
+    case "spin-in": {
+      animDur = 0.4;
+      const p = Math.min(1, elapsed / animDur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      result.rotate = -180 * (1 - ease);
+      result.scale = ease;
+      result.opacity = Math.min(1, elapsed / 0.08);
+      break;
+    }
+    case "elastic": {
+      animDur = 0.45;
+      const p = Math.min(1, elapsed / animDur);
+      result.scaleX = interpArray([0, 1.3, 0.85, 1.1, 1], p);
+      result.opacity = Math.min(1, elapsed / 0.08);
+      break;
+    }
+    case "fade-scale": {
+      animDur = 0.35;
+      const p = Math.min(1, elapsed / animDur);
+      result.opacity = p;
+      result.scale = interpArray([1.4, 1], p);
+      break;
+    }
+    case "stomp": {
+      animDur = 0.25;
+      const p = Math.min(1, elapsed / animDur);
+      result.scale = interpArray([3, 0.9, 1.05, 1], p);
+      result.opacity = Math.min(1, elapsed / 0.05);
+      break;
+    }
+    case "clean-modern":
+    case "typewriter":
+    default: {
+      animDur = 0.12;
+      result.opacity = Math.min(1, elapsed / animDur);
+      break;
+    }
+  }
+  
+  return result;
+}
+
 function drawCaptionsOnFrame(
   ctx: CanvasRenderingContext2D,
   captions: CaptionSegment[],
@@ -74,8 +214,12 @@ function drawCaptionsOnFrame(
   const t = rawT - CAPTION_DELAY;
   if (t < 0) return;
 
+  // Track per-chunk appearance times for animations
+  const chunkAppearKey = new Map<string, number>();
+
   // Gather active captions
-  const active: CaptionSegment[] = [];
+  interface ActiveCap { cap: CaptionSegment; appearTime: number; }
+  const active: ActiveCap[] = [];
   for (const cap of captions) {
     if (cap.groupId) {
       const groupCaps = captions.filter(c => c.groupId === cap.groupId);
@@ -84,21 +228,21 @@ function drawCaptionsOnFrame(
       const staggeredStart = cap.start + idx * GROUP_STAGGER;
       const groupEnd = getGroupEndTime(cap.groupId, captions);
       if (t >= staggeredStart && t < groupEnd) {
-        active.push(cap);
+        active.push({ cap, appearTime: staggeredStart });
       }
     } else {
       const effEnd = getEffectiveEnd(cap);
       if (t >= cap.start && t < effEnd) {
-        active.push(cap);
+        active.push({ cap, appearTime: cap.start });
       }
     }
   }
 
-  // Build position map with grouping
+  // Build position map
   const posMap = new Map<string, number>();
   const grouped = new Map<string, CaptionSegment[]>();
   const ungrouped: CaptionSegment[] = [];
-  for (const cap of active) {
+  for (const { cap } of active) {
     if (cap.groupId) {
       const arr = grouped.get(cap.groupId) || [];
       arr.push(cap);
@@ -119,7 +263,7 @@ function drawCaptionsOnFrame(
     });
   }
 
-  for (const cap of active) {
+  for (const { cap, appearTime } of active) {
     const yPct = posMap.get(cap.id) ?? BASE_Y_PCT;
 
     const chunks = getChunks(cap.text);
@@ -127,13 +271,16 @@ function drawCaptionsOnFrame(
     const chunkIdx = Math.min(Math.floor((t - cap.start) / chunkDur), chunks.length - 1);
     let displayText = chunks[chunkIdx] ?? "";
 
+    // Elapsed time since this specific chunk appeared
+    const chunkStart = cap.start + chunkIdx * chunkDur;
+    const chunkElapsed = Math.max(0, t - chunkStart);
+
     if (cap.style === "typewriter") {
-      const timeInChunk = Math.max(0, t - (cap.start + chunkIdx * chunkDur));
-      const visibleCount = Math.min(displayText.length, Math.floor(timeInChunk / 0.05) + 1);
+      const visibleCount = Math.min(displayText.length, Math.floor(chunkElapsed / 0.05) + 1);
       displayText = displayText.slice(0, visibleCount);
     }
 
-    // Auto-scale font for longer text
+    // Auto-scale font
     const charCount = displayText.length;
     let fontSize = Math.max(10, Math.round(cap.fontSize * scale));
     if (charCount > 12) fontSize = Math.max(10, Math.round(fontSize * (12 / charCount)));
@@ -143,27 +290,81 @@ function drawCaptionsOnFrame(
     const needsCaps = CAPS_FONTS.has(cap.fontFamily ?? "russo-one");
     const textToRender = needsCaps ? displayText.toUpperCase() : displayText;
 
-    const x = (50 / 100) * canvasW; // always centered
-    const y = (yPct / 100) * canvasH;
+    if (!textToRender) continue;
 
-    const alpha = 1;
+    const baseX = (50 / 100) * canvasW;
+    const baseY = (yPct / 100) * canvasH;
+
+    // Get animation transform based on time since chunk appeared
+    const anim = getAnimTransform(cap.style, chunkElapsed, chunkDur);
+
+    const fillColor = cap.style === "karaoke"
+      ? (cap.highlightColor || "#FFE033")
+      : (cap.color || "#ffffff");
 
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = anim.opacity;
     ctx.font = `bold ${fontSize}px ${fontName}, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
 
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = Math.max(2, fontSize * 0.15);
-    ctx.strokeText(textToRender, x, y);
+    // Apply transforms
+    ctx.translate(baseX + anim.x * scale, baseY + anim.y * scale);
+    ctx.rotate((anim.rotate * Math.PI) / 180);
+    ctx.scale(anim.scale * anim.scaleX, anim.scale);
+    
+    if (anim.skewX !== 0) {
+      ctx.transform(1, 0, Math.tan((anim.skewX * Math.PI) / 180), 1, 0, 0);
+    }
 
-    const fillColor = cap.style === "karaoke"
-      ? (cap.highlightColor || "#FFE033")
-      : (cap.color || "#ffffff");
-    ctx.fillStyle = fillColor;
-    ctx.fillText(textToRender, x, y);
+    // Special effects
+    const isNeon = cap.style === "neon-glow";
+    const isGlitch = cap.style === "glitch";
+
+    if (isNeon) {
+      // Neon glow layers
+      const glowColor = fillColor;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = fontSize * 0.8;
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = Math.max(2, fontSize * 0.15);
+      ctx.strokeText(textToRender, 0, 0);
+      ctx.fillStyle = glowColor;
+      ctx.fillText(textToRender, 0, 0);
+      // Second pass for stronger glow
+      ctx.shadowBlur = fontSize * 0.4;
+      ctx.fillText(textToRender, 0, 0);
+      ctx.shadowBlur = 0;
+    } else if (isGlitch && chunkElapsed < 0.3) {
+      // Glitch chromatic aberration effect during intro
+      const glitchIntensity = Math.max(0, 1 - chunkElapsed / 0.3);
+      const offset = Math.round(3 * glitchIntensity * scale);
+      
+      // Red channel offset
+      ctx.globalAlpha = anim.opacity * 0.7;
+      ctx.fillStyle = "#ff0040";
+      ctx.fillText(textToRender, -offset, -offset);
+      
+      // Cyan channel offset
+      ctx.fillStyle = "#00ffff";
+      ctx.fillText(textToRender, offset, offset);
+      
+      // Main text
+      ctx.globalAlpha = anim.opacity;
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = Math.max(2, fontSize * 0.15);
+      ctx.strokeText(textToRender, 0, 0);
+      ctx.fillStyle = fillColor;
+      ctx.fillText(textToRender, 0, 0);
+    } else {
+      // Standard rendering with outline
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = Math.max(2, fontSize * 0.15);
+      ctx.strokeText(textToRender, 0, 0);
+      ctx.fillStyle = fillColor;
+      ctx.fillText(textToRender, 0, 0);
+    }
 
     ctx.restore();
   }
@@ -194,7 +395,10 @@ export async function exportVideoWithCaptions(
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d')!;
 
+  // Prefer MP4, fallback to WebM
   const mimeType = [
+    'video/mp4',
+    'video/mp4;codecs=avc1',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
@@ -209,10 +413,14 @@ export async function exportVideoWithCaptions(
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
+  const isMP4 = mimeType.startsWith('video/mp4');
+  const fileExtension = isMP4 ? 'mp4' : 'webm';
+  const blobType = mimeType.split(';')[0];
+
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
     recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
-      resolve({ url: URL.createObjectURL(blob), mimeType: mimeType.split(';')[0] });
+      const blob = new Blob(chunks, { type: blobType });
+      resolve({ url: URL.createObjectURL(blob), mimeType: blobType });
     };
     recorder.onerror = (e) => reject(e);
 
