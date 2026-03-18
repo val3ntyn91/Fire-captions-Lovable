@@ -226,7 +226,7 @@ export function Step1Editor() {
                 <span className="text-xs font-bold text-primary">{idx + 1}</span>
                 <input
                   value={cap.text}
-                  onChange={(e) => updateCaption(cap.id, { text: e.target.value.slice(0, MAX_CHARS) })}
+                  onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
                   className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none"
                 />
                 <span className="text-xs text-muted-foreground">{cap.start.toFixed(1)}s</span>

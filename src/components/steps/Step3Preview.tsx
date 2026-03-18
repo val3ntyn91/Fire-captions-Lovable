@@ -278,12 +278,16 @@ interface CaptionBlockProps {
   currentTime: number;
   isSelected: boolean;
   isPaused: boolean;
+  isEditing: boolean;
   onBodyMouseDown: (e: React.MouseEvent) => void;
   onCornerMouseDown: (e: React.MouseEvent) => void;
+  onDoubleClick: () => void;
+  onTextChange: (text: string) => void;
+  onEditDone: () => void;
 }
 
 function CaptionBlock({
-  cap, displayY, currentTime, isSelected, isPaused, onBodyMouseDown, onCornerMouseDown,
+  cap, displayY, currentTime, isSelected, isPaused, isEditing, onBodyMouseDown, onCornerMouseDown, onDoubleClick, onTextChange, onEditDone,
 }: CaptionBlockProps) {
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
@@ -347,12 +351,13 @@ function CaptionBlock({
       }}
     >
     <motion.div
-      key={`${cap.id}-${chunkIdx}`}
-      {...motionProps}
+      key={`${cap.id}-${isEditing ? 'edit' : chunkIdx}`}
+      {...(isEditing ? { initial: { opacity: 1 }, animate: { opacity: 1 } } : motionProps)}
       style={{
-        cursor: isPaused ? "grab" : "default",
+        cursor: isPaused ? (isEditing ? "text" : "grab") : "default",
       }}
-      onMouseDown={onBodyMouseDown}
+      onMouseDown={isEditing ? undefined : onBodyMouseDown}
+      onDoubleClick={isPaused ? onDoubleClick : undefined}
     >
       {isSelected && isPaused && (
         <>
@@ -372,23 +377,49 @@ function CaptionBlock({
         </>
       )}
 
-      <span
-        style={{
-          fontFamily: fontInfo.css,
-          fontSize: `${scaledFontSize}px`,
-          fontWeight: "bold",
-          color: wordColor,
-          textShadow,
-          textTransform,
-          whiteSpace: "nowrap",
-          userSelect: "none",
-        }}
-      >
-        {displayChunk}
-        {showCursor && (
-          <span className="animate-pulse ml-0.5">▌</span>
-        )}
-      </span>
+      {isEditing ? (
+        <input
+          autoFocus
+          value={cap.text}
+          onChange={(e) => onTextChange(e.target.value)}
+          onBlur={onEditDone}
+          onKeyDown={(e) => { if (e.key === 'Enter') onEditDone(); }}
+          style={{
+            fontFamily: fontInfo.css,
+            fontSize: `${scaledFontSize}px`,
+            fontWeight: "bold",
+            color: wordColor,
+            textShadow,
+            textTransform,
+            whiteSpace: "nowrap",
+            background: "rgba(0,0,0,0.5)",
+            border: "1px solid rgba(255,255,255,0.4)",
+            borderRadius: "4px",
+            padding: "2px 6px",
+            outline: "none",
+            textAlign: "center",
+            minWidth: "60px",
+          }}
+        />
+      ) : (
+        <span
+          style={{
+            fontFamily: fontInfo.css,
+            fontSize: `${scaledFontSize}px`,
+            fontWeight: "bold",
+            color: wordColor,
+            textShadow,
+            textTransform,
+            whiteSpace: "nowrap",
+            userSelect: "none",
+          }}
+        >
+          {displayChunk}
+          {showCursor && (
+            <span className="animate-pulse ml-0.5">▌</span>
+          )}
+        </span>
+      )}
     </motion.div>
     </div>
   );
@@ -403,6 +434,7 @@ export function Step3Preview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
 
   const dragRef = useRef<{
@@ -534,8 +566,12 @@ export function Step3Preview() {
                 currentTime={currentTime}
                 isSelected={selectedId === item.id}
                 isPaused={isPaused}
+                isEditing={editingId === item.id}
                 onBodyMouseDown={(e) => onBodyMouseDown(e, item.id)}
                 onCornerMouseDown={(e) => onCornerMouseDown(e, item.id)}
+                onDoubleClick={() => { if (isPaused) setEditingId(item.id); }}
+                onTextChange={(text) => updateCaption(item.id, { text })}
+                onEditDone={() => setEditingId(null)}
               />
             ))}
           </AnimatePresence>
@@ -564,7 +600,7 @@ export function Step3Preview() {
           <span>{formatTime(duration)}</span>
         </div>
         <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-          Pause and select a caption. Drag to move · drag corners to resize font.
+          Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
         </p>
       </div>
 
@@ -585,7 +621,16 @@ export function Step3Preview() {
               return (
                 <button
                   key={cap.id}
-                  onClick={() => setSelectedId(cap.id)}
+                  onClick={() => {
+                    setSelectedId(cap.id);
+                    // Jump video to this segment's start time
+                    const seekTime = cap.start;
+                    setCurrentTime(seekTime);
+                    if (videoRef.current) {
+                      videoRef.current.currentTime = seekTime;
+                      videoRef.current.pause();
+                    }
+                  }}
                   className={`flex w-full items-center gap-3 border-l-2 px-4 py-2.5 text-left transition-colors ${
                     selectedId === cap.id
                       ? "border-primary bg-primary/15"
@@ -621,11 +666,11 @@ export function Step3Preview() {
             <div>
               <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                 <span>Text</span>
-                <span>{selectedCap.text.length} / {MAX_CHARS}</span>
+                <span>{selectedCap.text.length} chars</span>
               </div>
               <input
                 value={selectedCap.text}
-                onChange={(e) => updateCaption(selectedCap.id, { text: e.target.value.slice(0, MAX_CHARS) })}
+                onChange={(e) => updateCaption(selectedCap.id, { text: e.target.value })}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2.5 font-display text-base uppercase tracking-wide focus:border-primary focus:outline-none"
               />
             </div>
