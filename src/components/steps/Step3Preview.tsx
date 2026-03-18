@@ -351,12 +351,13 @@ function CaptionBlock({
       }}
     >
     <motion.div
-      key={`${cap.id}-${chunkIdx}`}
-      {...motionProps}
+      key={`${cap.id}-${isEditing ? 'edit' : chunkIdx}`}
+      {...(isEditing ? { initial: { opacity: 1 }, animate: { opacity: 1 } } : motionProps)}
       style={{
-        cursor: isPaused ? "grab" : "default",
+        cursor: isPaused ? (isEditing ? "text" : "grab") : "default",
       }}
-      onMouseDown={onBodyMouseDown}
+      onMouseDown={isEditing ? undefined : onBodyMouseDown}
+      onDoubleClick={isPaused ? onDoubleClick : undefined}
     >
       {isSelected && isPaused && (
         <>
