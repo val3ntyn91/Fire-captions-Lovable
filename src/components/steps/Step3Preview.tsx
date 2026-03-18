@@ -600,7 +600,7 @@ export function Step3Preview() {
           <span>{formatTime(duration)}</span>
         </div>
         <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-          Pause and select a caption. Drag to move · drag corners to resize font.
+          Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
         </p>
       </div>
 
