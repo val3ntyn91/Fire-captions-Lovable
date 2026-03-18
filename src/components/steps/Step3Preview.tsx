@@ -566,8 +566,12 @@ export function Step3Preview() {
                 currentTime={currentTime}
                 isSelected={selectedId === item.id}
                 isPaused={isPaused}
+                isEditing={editingId === item.id}
                 onBodyMouseDown={(e) => onBodyMouseDown(e, item.id)}
                 onCornerMouseDown={(e) => onCornerMouseDown(e, item.id)}
+                onDoubleClick={() => { if (isPaused) setEditingId(item.id); }}
+                onTextChange={(text) => updateCaption(item.id, { text })}
+                onEditDone={() => setEditingId(null)}
               />
             ))}
           </AnimatePresence>
