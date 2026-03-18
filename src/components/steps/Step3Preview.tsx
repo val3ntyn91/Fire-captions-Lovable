@@ -278,8 +278,12 @@ interface CaptionBlockProps {
   currentTime: number;
   isSelected: boolean;
   isPaused: boolean;
+  isEditing: boolean;
   onBodyMouseDown: (e: React.MouseEvent) => void;
   onCornerMouseDown: (e: React.MouseEvent) => void;
+  onDoubleClick: () => void;
+  onTextChange: (text: string) => void;
+  onEditDone: () => void;
 }
 
 function CaptionBlock({
