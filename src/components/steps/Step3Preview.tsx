@@ -621,7 +621,16 @@ export function Step3Preview() {
               return (
                 <button
                   key={cap.id}
-                  onClick={() => setSelectedId(cap.id)}
+                  onClick={() => {
+                    setSelectedId(cap.id);
+                    // Jump video to this segment's start time
+                    const seekTime = cap.start;
+                    setCurrentTime(seekTime);
+                    if (videoRef.current) {
+                      videoRef.current.currentTime = seekTime;
+                      videoRef.current.pause();
+                    }
+                  }}
                   className={`flex w-full items-center gap-3 border-l-2 px-4 py-2.5 text-left transition-colors ${
                     selectedId === cap.id
                       ? "border-primary bg-primary/15"
