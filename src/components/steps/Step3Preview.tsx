@@ -666,11 +666,11 @@ export function Step3Preview() {
             <div>
               <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                 <span>Text</span>
-                <span>{selectedCap.text.length} / {MAX_CHARS}</span>
+                <span>{selectedCap.text.length} chars</span>
               </div>
               <input
                 value={selectedCap.text}
-                onChange={(e) => updateCaption(selectedCap.id, { text: e.target.value.slice(0, MAX_CHARS) })}
+                onChange={(e) => updateCaption(selectedCap.id, { text: e.target.value })}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2.5 font-display text-base uppercase tracking-wide focus:border-primary focus:outline-none"
               />
             </div>
