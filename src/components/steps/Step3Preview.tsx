@@ -287,7 +287,7 @@ interface CaptionBlockProps {
 }
 
 function CaptionBlock({
-  cap, displayY, currentTime, isSelected, isPaused, onBodyMouseDown, onCornerMouseDown,
+  cap, displayY, currentTime, isSelected, isPaused, isEditing, onBodyMouseDown, onCornerMouseDown, onDoubleClick, onTextChange, onEditDone,
 }: CaptionBlockProps) {
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
