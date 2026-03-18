@@ -377,23 +377,49 @@ function CaptionBlock({
         </>
       )}
 
-      <span
-        style={{
-          fontFamily: fontInfo.css,
-          fontSize: `${scaledFontSize}px`,
-          fontWeight: "bold",
-          color: wordColor,
-          textShadow,
-          textTransform,
-          whiteSpace: "nowrap",
-          userSelect: "none",
-        }}
-      >
-        {displayChunk}
-        {showCursor && (
-          <span className="animate-pulse ml-0.5">▌</span>
-        )}
-      </span>
+      {isEditing ? (
+        <input
+          autoFocus
+          value={cap.text}
+          onChange={(e) => onTextChange(e.target.value)}
+          onBlur={onEditDone}
+          onKeyDown={(e) => { if (e.key === 'Enter') onEditDone(); }}
+          style={{
+            fontFamily: fontInfo.css,
+            fontSize: `${scaledFontSize}px`,
+            fontWeight: "bold",
+            color: wordColor,
+            textShadow,
+            textTransform,
+            whiteSpace: "nowrap",
+            background: "rgba(0,0,0,0.5)",
+            border: "1px solid rgba(255,255,255,0.4)",
+            borderRadius: "4px",
+            padding: "2px 6px",
+            outline: "none",
+            textAlign: "center",
+            minWidth: "60px",
+          }}
+        />
+      ) : (
+        <span
+          style={{
+            fontFamily: fontInfo.css,
+            fontSize: `${scaledFontSize}px`,
+            fontWeight: "bold",
+            color: wordColor,
+            textShadow,
+            textTransform,
+            whiteSpace: "nowrap",
+            userSelect: "none",
+          }}
+        >
+          {displayChunk}
+          {showCursor && (
+            <span className="animate-pulse ml-0.5">▌</span>
+          )}
+        </span>
+      )}
     </motion.div>
     </div>
   );
