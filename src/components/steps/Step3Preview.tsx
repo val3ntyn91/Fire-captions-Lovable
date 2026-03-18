@@ -434,6 +434,7 @@ export function Step3Preview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
 
   const dragRef = useRef<{
