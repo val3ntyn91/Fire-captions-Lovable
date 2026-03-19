@@ -87,7 +87,7 @@ export function Step2Upload() {
               onClick={() => setCurrentStep(3)}
               className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
             >
-              Next: Preview
+              Next: Video Editor
             </button>
           </div>
         </div>
