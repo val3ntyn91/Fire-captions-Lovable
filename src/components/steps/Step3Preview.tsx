@@ -426,7 +426,7 @@ function CaptionBlock({
 }
 
 export function Step3Preview() {
-  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep } = useCaptionStore();
+  const { captions, setCaptions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, setTrimStart, trimEnd, setTrimEnd } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
