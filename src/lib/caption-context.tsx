@@ -100,6 +100,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         captions, setCaptions,
         addCaption, updateCaption, removeCaption,
         videoFile, setVideoFile, videoUrl,
+        trimStart, setTrimStart, trimEnd, setTrimEnd,
       }}
     >
       {children}
