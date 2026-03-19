@@ -61,6 +61,10 @@ interface CaptionContextType {
   videoFile: File | null;
   setVideoFile: (file: File | null) => void;
   videoUrl: string | null;
+  trimStart: number;
+  setTrimStart: (t: number) => void;
+  trimEnd: number | null;
+  setTrimEnd: (t: number | null) => void;
 }
 
 const CaptionContext = createContext<CaptionContextType | undefined>(undefined);
