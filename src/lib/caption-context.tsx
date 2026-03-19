@@ -61,6 +61,10 @@ interface CaptionContextType {
   videoFile: File | null;
   setVideoFile: (file: File | null) => void;
   videoUrl: string | null;
+  trimStart: number;
+  setTrimStart: (t: number) => void;
+  trimEnd: number | null;
+  setTrimEnd: (t: number | null) => void;
 }
 
 const CaptionContext = createContext<CaptionContextType | undefined>(undefined);
@@ -69,6 +73,8 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [captions, setCaptions] = useState<CaptionSegment[]>([]);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState<number | null>(null);
 
   const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
 
@@ -94,6 +100,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         captions, setCaptions,
         addCaption, updateCaption, removeCaption,
         videoFile, setVideoFile, videoUrl,
+        trimStart, setTrimStart, trimEnd, setTrimEnd,
       }}
     >
       {children}
