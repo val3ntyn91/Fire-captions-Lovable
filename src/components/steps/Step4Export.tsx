@@ -19,7 +19,7 @@ export function Step4Export() {
     try {
       const result = await exportVideoWithCaptions(videoFile, captions, resolution, (p) => {
         setProgress(p);
-      });
+      }, trimStart, trimEnd);
       setResultUrl(result.url);
     } catch (error) {
       console.error("Export failed", error);
