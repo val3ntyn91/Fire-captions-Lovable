@@ -5,7 +5,7 @@ import { Download, Loader2, Sparkles, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export function Step4Export() {
-  const { videoFile, captions, setCurrentStep } = useCaptionStore();
+  const { videoFile, captions, setCurrentStep, trimStart, trimEnd } = useCaptionStore();
   const [resolution, setResolution] = useState<'720p' | '1080p'>('1080p');
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState(0);
