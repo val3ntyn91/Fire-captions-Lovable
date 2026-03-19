@@ -374,7 +374,9 @@ export async function exportVideoWithCaptions(
   videoFile: File,
   captions: CaptionSegment[],
   resolution: '720p' | '1080p',
-  onProgress: (progress: number) => void
+  onProgress: (progress: number) => void,
+  trimStart = 0,
+  trimEnd?: number | null
 ): Promise<{ url: string; mimeType: string }> {
   const canvasW = resolution === '1080p' ? 608 : 405;
   const canvasH = resolution === '1080p' ? 1080 : 720;
@@ -390,12 +392,14 @@ export async function exportVideoWithCaptions(
     video.load();
   });
 
+  const effectiveEnd = (trimEnd != null && trimEnd > 0) ? trimEnd : video.duration;
+  const effectiveStart = trimStart || 0;
+
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d')!;
 
-  // Prefer MP4, fallback to WebM
   const mimeType = [
     'video/mp4',
     'video/mp4;codecs=avc1',
@@ -413,8 +417,6 @@ export async function exportVideoWithCaptions(
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
-  const isMP4 = mimeType.startsWith('video/mp4');
-  const fileExtension = isMP4 ? 'mp4' : 'webm';
   const blobType = mimeType.split(';')[0];
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
@@ -425,17 +427,18 @@ export async function exportVideoWithCaptions(
     recorder.onerror = (e) => reject(e);
 
     recorder.start(200);
-    video.currentTime = 0;
+    video.currentTime = effectiveStart;
 
-    const duration = video.duration;
+    const totalDuration = effectiveEnd - effectiveStart;
 
     const renderLoop = () => {
       const t = video.currentTime;
       ctx.drawImage(video, 0, 0, canvasW, canvasH);
       drawCaptionsOnFrame(ctx, captions, t, canvasW, canvasH);
-      onProgress(Math.min(99, Math.round((t / duration) * 100)));
+      const elapsed = t - effectiveStart;
+      onProgress(Math.min(99, Math.round((elapsed / totalDuration) * 100)));
 
-      if (video.ended || t >= duration - 0.05) {
+      if (video.ended || t >= effectiveEnd - 0.05) {
         setTimeout(() => {
           recorder.stop();
           video.pause();
