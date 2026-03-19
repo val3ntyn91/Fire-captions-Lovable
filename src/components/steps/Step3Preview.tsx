@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, ChevronUp, ChevronDown, Trash2 } from "lucide-react";
+import { Play, Pause, SkipBack, ChevronUp, ChevronDown, Trash2, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 
