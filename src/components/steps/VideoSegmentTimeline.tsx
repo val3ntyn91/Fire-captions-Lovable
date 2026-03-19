@@ -1,0 +1,210 @@
+import { useRef, useEffect, useState } from "react";
+import { useCaptionStore, type VideoSegment } from "@/lib/caption-context";
+import { Scissors, Trash2 } from "lucide-react";
+import { formatTime } from "@/lib/format-time";
+
+interface VideoSegmentTimelineProps {
+  duration: number;
+  currentTime: number;
+  isPaused: boolean;
+  onSplitVideo: () => void;
+}
+
+export function VideoSegmentTimeline({
+  duration,
+  currentTime,
+  isPaused,
+  onSplitVideo
+}: VideoSegmentTimelineProps) {
+  const {
+    videoSegments,
+    updateVideoSegment,
+    selectVideoSegment,
+    deleteSelectedSegments
+  } = useCaptionStore();
+
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState<{
+    segmentId: string;
+    edge: 'start' | 'end';
+    initialX: number;
+    initialValue: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!dragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!timelineRef.current || !dragging) return;
+
+      const rect = timelineRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const percent = Math.max(0, Math.min(1, x / rect.width));
+      const newTime = percent * duration;
+
+      const segment = videoSegments.find(s => s.id === dragging.segmentId);
+      if (!segment) return;
+
+      if (dragging.edge === 'start') {
+        const clampedStart = Math.max(0, Math.min(newTime, segment.end - 0.1));
+        updateVideoSegment(dragging.segmentId, { start: clampedStart });
+      } else {
+        const clampedEnd = Math.min(duration, Math.max(newTime, segment.start + 0.1));
+        updateVideoSegment(dragging.segmentId, { end: clampedEnd });
+      }
+    };
+
+    const handleMouseUp = () => {
+      setDragging(null);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [dragging, duration, videoSegments, updateVideoSegment]);
+
+  const handleEdgeDragStart = (e: React.MouseEvent, segmentId: string, edge: 'start' | 'end') => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const segment = videoSegments.find(s => s.id === segmentId);
+    if (!segment) return;
+
+    setDragging({
+      segmentId,
+      edge,
+      initialX: e.clientX,
+      initialValue: edge === 'start' ? segment.start : segment.end,
+    });
+  };
+
+  const handleSegmentClick = (segmentId: string) => {
+    const segment = videoSegments.find(s => s.id === segmentId);
+    if (!segment) return;
+
+    selectVideoSegment(segment.selected ? null : segmentId);
+  };
+
+  const selectedSegments = videoSegments.filter(s => s.selected);
+  const hasSelection = selectedSegments.length > 0;
+
+  return (
+    <div className="w-full max-w-[270px] space-y-2">
+      {/* Segment Timeline */}
+      {videoSegments.length > 0 && (
+      <div className="rounded-xl border border-border bg-card p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Video Segments ({videoSegments.length})
+          </p>
+          {hasSelection && (
+            <button
+              onClick={deleteSelectedSegments}
+              className="flex items-center gap-1 rounded-lg bg-destructive/20 px-2 py-1 text-[10px] font-bold text-destructive transition-colors hover:bg-destructive/30"
+              title="Delete selected segments"
+            >
+              <Trash2 className="h-3 w-3" />
+              Delete
+            </button>
+          )}
+        </div>
+
+        {/* Visual timeline */}
+        <div
+          ref={timelineRef}
+          className="relative h-12 w-full rounded-lg bg-secondary"
+        >
+          {/* Playhead indicator */}
+          <div
+            className="absolute top-0 bottom-0 w-0.5 bg-primary z-20"
+            style={{ left: `${(currentTime / duration) * 100}%` }}
+          />
+
+          {/* Segments */}
+          {videoSegments.map((segment) => {
+            const leftPercent = (segment.start / duration) * 100;
+            const widthPercent = ((segment.end - segment.start) / duration) * 100;
+
+            return (
+              <div
+                key={segment.id}
+                className={`absolute top-1 bottom-1 rounded transition-all cursor-pointer ${
+                  segment.selected
+                    ? 'bg-primary/40 border-2 border-primary'
+                    : 'bg-accent/30 border border-accent/50 hover:bg-accent/40'
+                }`}
+                style={{
+                  left: `${leftPercent}%`,
+                  width: `${widthPercent}%`,
+                }}
+                onClick={() => handleSegmentClick(segment.id)}
+              >
+                {/* Left edge handle */}
+                <div
+                  className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                  onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
+                  title="Drag to adjust start time"
+                />
+
+                {/* Right edge handle */}
+                <div
+                  className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                  onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
+                  title="Drag to adjust end time"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Segment list */}
+        <div className="mt-2 max-h-24 space-y-1 overflow-y-auto">
+          {videoSegments.map((segment, idx) => (
+            <div
+              key={segment.id}
+              className={`flex items-center justify-between rounded px-2 py-1 text-[10px] transition-colors cursor-pointer ${
+                segment.selected
+                  ? 'bg-primary/20 text-primary'
+                  : 'bg-secondary hover:bg-secondary/70'
+              }`}
+              onClick={() => handleSegmentClick(segment.id)}
+            >
+              <span className="font-bold">Segment {idx + 1}</span>
+              <span className="text-muted-foreground">
+                {formatTime(segment.start)} - {formatTime(segment.end)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      )}
+
+      {/* Split Video Button */}
+      <button
+        onClick={onSplitVideo}
+        disabled={!isPaused}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-30"
+        title="Split video at playhead position"
+      >
+        <Scissors className="h-4 w-4" />
+        Split Video at Playhead
+      </button>
+
+      {videoSegments.length === 0 && (
+        <p className="text-center text-xs text-muted-foreground">
+          Click Split Video to create segments. Then select and delete unwanted portions.
+        </p>
+      )}
+
+      {videoSegments.length > 0 && (
+        <p className="text-center text-xs text-muted-foreground">
+          Drag segment edges to adjust timing. Click to select, then delete unwanted segments.
+        </p>
+      )}
+    </div>
+  );
+}

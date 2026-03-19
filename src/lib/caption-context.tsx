@@ -50,6 +50,13 @@ export interface CaptionSegment {
   groupId: string | null;
 }
 
+export interface VideoSegment {
+  id: string;
+  start: number;
+  end: number;
+  selected: boolean;
+}
+
 interface CaptionContextType {
   currentStep: number;
   setCurrentStep: (step: number) => void;
@@ -65,6 +72,13 @@ interface CaptionContextType {
   setTrimStart: (t: number) => void;
   trimEnd: number | null;
   setTrimEnd: (t: number | null) => void;
+  videoSegments: VideoSegment[];
+  setVideoSegments: (segments: VideoSegment[]) => void;
+  addVideoSegment: (start: number, end: number) => void;
+  updateVideoSegment: (id: string, updates: Partial<VideoSegment>) => void;
+  removeVideoSegment: (id: string) => void;
+  selectVideoSegment: (id: string | null) => void;
+  deleteSelectedSegments: () => void;
 }
 
 const CaptionContext = createContext<CaptionContextType | undefined>(undefined);
@@ -75,6 +89,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState<number | null>(null);
+  const [videoSegments, setVideoSegments] = useState<VideoSegment[]>([]);
 
   const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
 
@@ -93,6 +108,31 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
     setCaptions((prev) => prev.filter((cap) => cap.id !== id));
   };
 
+  const addVideoSegment = (start: number, end: number) => {
+    const id = Math.random().toString(36).substr(2, 9);
+    setVideoSegments((prev) => [...prev, { id, start, end, selected: false }].sort((a, b) => a.start - b.start));
+  };
+
+  const updateVideoSegment = (id: string, updates: Partial<VideoSegment>) => {
+    setVideoSegments((prev) =>
+      prev.map((seg) => (seg.id === id ? { ...seg, ...updates } : seg)).sort((a, b) => a.start - b.start)
+    );
+  };
+
+  const removeVideoSegment = (id: string) => {
+    setVideoSegments((prev) => prev.filter((seg) => seg.id !== id));
+  };
+
+  const selectVideoSegment = (id: string | null) => {
+    setVideoSegments((prev) =>
+      prev.map((seg) => ({ ...seg, selected: id ? seg.id === id : false }))
+    );
+  };
+
+  const deleteSelectedSegments = () => {
+    setVideoSegments((prev) => prev.filter((seg) => !seg.selected));
+  };
+
   return (
     <CaptionContext.Provider
       value={{
@@ -101,6 +141,9 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         addCaption, updateCaption, removeCaption,
         videoFile, setVideoFile, videoUrl,
         trimStart, setTrimStart, trimEnd, setTrimEnd,
+        videoSegments, setVideoSegments,
+        addVideoSegment, updateVideoSegment, removeVideoSegment,
+        selectVideoSegment, deleteSelectedSegments,
       }}
     >
       {children}

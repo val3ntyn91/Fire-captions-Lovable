@@ -3,6 +3,7 @@ import { useCaptionStore, type CaptionSegment, type StylePreset, type FontChoice
 import { Play, Pause, SkipBack, ChevronUp, ChevronDown, Trash2, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
+import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
 
 const FRAME_W = 270;
 const FRAME_H = 480;
@@ -426,7 +427,21 @@ function CaptionBlock({
 }
 
 export function Step3Preview() {
-  const { captions, setCaptions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, setTrimStart, trimEnd, setTrimEnd } = useCaptionStore();
+  const {
+    captions,
+    setCaptions,
+    updateCaption,
+    removeCaption,
+    videoUrl,
+    setCurrentStep,
+    trimStart,
+    setTrimStart,
+    trimEnd,
+    setTrimEnd,
+    videoSegments,
+    addVideoSegment,
+    setVideoSegments,
+  } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -526,6 +541,40 @@ export function Step3Preview() {
   const nudgeY = (delta: number) => {
     if (!selectedCap) return;
     updateCaption(selectedCap.id, { posY: clamp(selectedCap.posY + delta, 5, 95) });
+  };
+
+  const handleSplitVideo = () => {
+    if (!isPaused || duration === 0) return;
+
+    const splitTime = currentTime;
+
+    if (videoSegments.length === 0) {
+      addVideoSegment(0, splitTime);
+      addVideoSegment(splitTime, duration);
+    } else {
+      const segmentToSplit = videoSegments.find(
+        seg => splitTime > seg.start && splitTime < seg.end
+      );
+
+      if (segmentToSplit) {
+        const newSegments = videoSegments.filter(seg => seg.id !== segmentToSplit.id);
+
+        newSegments.push({
+          id: Math.random().toString(36).substr(2, 9),
+          start: segmentToSplit.start,
+          end: splitTime,
+          selected: false
+        });
+        newSegments.push({
+          id: Math.random().toString(36).substr(2, 9),
+          start: splitTime,
+          end: segmentToSplit.end,
+          selected: true
+        });
+
+        setVideoSegments(newSegments.sort((a, b) => a.start - b.start));
+      }
+    }
   };
 
   return (
@@ -698,6 +747,14 @@ export function Step3Preview() {
         <p className="max-w-[270px] text-center text-xs text-muted-foreground">
           Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
         </p>
+
+        {/* Video Segment Timeline */}
+        <VideoSegmentTimeline
+          duration={duration}
+          currentTime={currentTime}
+          isPaused={isPaused}
+          onSplitVideo={handleSplitVideo}
+        />
       </div>
 
       {/* RIGHT: settings panel */}
