@@ -585,20 +585,116 @@ export function Step3Preview() {
           <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
             {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
           </button>
-          <input
-            type="range" min="0" max={duration || 1} step="0.01" value={currentTime}
-            onChange={(e) => {
-              const t = parseFloat(e.target.value);
-              setCurrentTime(t);
-              if (videoRef.current) videoRef.current.currentTime = t;
-            }}
-            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-          />
+          {/* Timeline with trim markers */}
+          <div className="relative flex-1">
+            {/* Trim region overlay */}
+            {duration > 0 && (
+              <div className="absolute inset-0 flex items-center pointer-events-none">
+                <div className="relative h-1.5 w-full rounded-full">
+                  {trimStart > 0 && (
+                    <div
+                      className="absolute top-0 left-0 h-full rounded-l-full bg-destructive/30"
+                      style={{ width: `${(trimStart / duration) * 100}%` }}
+                    />
+                  )}
+                  {trimEnd !== null && trimEnd < duration && (
+                    <div
+                      className="absolute top-0 right-0 h-full rounded-r-full bg-destructive/30"
+                      style={{ width: `${((duration - trimEnd) / duration) * 100}%` }}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+            <input
+              type="range" min="0" max={duration || 1} step="0.01" value={currentTime}
+              onChange={(e) => {
+                const t = parseFloat(e.target.value);
+                setCurrentTime(t);
+                if (videoRef.current) videoRef.current.currentTime = t;
+              }}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+            />
+          </div>
         </div>
         <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
+
+        {/* Video Editing Toolbar */}
+        <div className="w-full max-w-[270px] rounded-xl border border-border bg-card p-2">
+          <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Video Edit</p>
+          <div className="grid grid-cols-4 gap-1">
+            <button
+              onClick={() => {
+                setTrimStart(currentTime);
+                if (trimEnd !== null && currentTime >= trimEnd) setTrimEnd(null);
+              }}
+              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
+              title="Set trim start at playhead"
+            >
+              <ArrowLeftToLine className="h-3.5 w-3.5" />
+              In
+            </button>
+            <button
+              onClick={() => {
+                setTrimEnd(currentTime);
+                if (currentTime <= trimStart) setTrimStart(0);
+              }}
+              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
+              title="Set trim end at playhead"
+            >
+              <ArrowRightToLine className="h-3.5 w-3.5" />
+              Out
+            </button>
+            <button
+              onClick={() => {
+                if (!isPaused) return;
+                const splitTime = currentTime;
+                // Split any caption that spans the current time
+                const newCaptions = [...captions];
+                const toAdd: CaptionSegment[] = [];
+                for (const cap of newCaptions) {
+                  if (cap.start < splitTime && cap.end > splitTime) {
+                    const secondHalf: CaptionSegment = {
+                      ...cap,
+                      id: Math.random().toString(36).substr(2, 9),
+                      start: splitTime,
+                    };
+                    cap.end = splitTime;
+                    toAdd.push(secondHalf);
+                  }
+                }
+                setCaptions([...newCaptions, ...toAdd].sort((a, b) => a.start - b.start));
+              }}
+              disabled={!isPaused}
+              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground disabled:opacity-30"
+              title="Split caption at playhead"
+            >
+              <Scissors className="h-3.5 w-3.5" />
+              Split
+            </button>
+            <button
+              onClick={() => {
+                setTrimStart(0);
+                setTrimEnd(null);
+              }}
+              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
+              title="Reset trim points"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          </div>
+          {(trimStart > 0 || trimEnd !== null) && (
+            <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-2 py-1 text-[10px] text-primary">
+              <span>Trim: {formatTime(trimStart)} – {formatTime(trimEnd ?? duration)}</span>
+              <span>{formatTime((trimEnd ?? duration) - trimStart)} total</span>
+            </div>
+          )}
+        </div>
+
         <p className="max-w-[270px] text-center text-xs text-muted-foreground">
           Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
         </p>
