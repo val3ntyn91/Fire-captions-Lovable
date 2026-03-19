@@ -73,6 +73,8 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [captions, setCaptions] = useState<CaptionSegment[]>([]);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState<number | null>(null);
 
   const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
 
