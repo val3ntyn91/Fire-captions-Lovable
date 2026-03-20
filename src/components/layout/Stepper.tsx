@@ -1,13 +1,12 @@
 import { useCaptionStore } from "@/lib/caption-context";
-import { Check, Edit3, UploadCloud, PlaySquare, Download, Scissors } from "lucide-react";
+import { Check, Edit3, UploadCloud, PlaySquare, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
   { num: 1, label: "Captions", icon: Edit3 },
   { num: 2, label: "Upload", icon: UploadCloud },
-  { num: 3, label: "Video Editor", icon: Scissors },
-  { num: 4, label: "Preview", icon: PlaySquare },
-  { num: 5, label: "Export", icon: Download },
+  { num: 3, label: "Preview", icon: PlaySquare },
+  { num: 4, label: "Export", icon: Download },
 ];
 
 export function Stepper() {

@@ -130,7 +130,29 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteSelectedSegments = () => {
-    setVideoSegments((prev) => prev.filter((seg) => !seg.selected));
+    setVideoSegments((prev) => {
+      const remaining = prev.filter((seg) => !seg.selected);
+
+      // Delete captions that fall outside the remaining video segments
+      if (remaining.length > 0) {
+        const minTime = Math.min(...remaining.map(s => s.start));
+        const maxTime = Math.max(...remaining.map(s => s.end));
+
+        setCaptions((currentCaptions) =>
+          currentCaptions.filter((cap) => {
+            // Keep caption if it overlaps with any remaining segment
+            return remaining.some((seg) =>
+              !(cap.end <= seg.start || cap.start >= seg.end)
+            );
+          })
+        );
+      } else {
+        // If all segments deleted, clear all captions
+        setCaptions([]);
+      }
+
+      return remaining;
+    });
   };
 
   return (

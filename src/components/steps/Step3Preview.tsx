@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, ChevronUp, ChevronDown, Trash2, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw } from "lucide-react";
+import { Play, Pause, SkipBack, ChevronUp, ChevronDown, Trash2, Edit3 } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
@@ -8,7 +8,6 @@ import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
 const FRAME_W = 270;
 const FRAME_H = 480;
 const MAX_CHARS = 20;
-
 
 function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
@@ -92,7 +91,6 @@ const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.3;
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
-  // Find the earliest start of any caption NOT in this group that starts after the group's start
   const groupCaps = captions.filter(c => c.groupId === groupId);
   const groupStart = Math.min(...groupCaps.map(c => c.start));
   let nextStart = Infinity;
@@ -102,7 +100,6 @@ function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
     }
   }
   if (nextStart === Infinity) {
-    // No next caption; use max effective end of group members
     return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
   }
   return nextStart;
@@ -119,11 +116,9 @@ function getActiveCaptions(
 
   const result: Array<CaptionSegment & { displayY: number }> = [];
 
-  // Find all active captions
   const active: CaptionSegment[] = [];
   for (const cap of captions) {
     if (cap.groupId) {
-      // Grouped: stagger appearance, stay until group end
       const groupCaps = captions.filter(c => c.groupId === cap.groupId);
       groupCaps.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
       const idx = groupCaps.indexOf(cap);
@@ -140,7 +135,6 @@ function getActiveCaptions(
     }
   }
 
-  // Group by groupId
   const grouped = new Map<string, CaptionSegment[]>();
   const ungrouped: CaptionSegment[] = [];
   for (const cap of active) {
@@ -313,7 +307,6 @@ function CaptionBlock({
     showCursor = visibleCount < rawChunk.length;
   }
 
-  // Auto-scale font size: reduce when more characters are shown
   const charCount = displayChunk.length;
   const scaledFontSize = charCount > 12
     ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
@@ -434,13 +427,8 @@ export function Step3Preview() {
     removeCaption,
     videoUrl,
     setCurrentStep,
-    trimStart,
-    setTrimStart,
-    trimEnd,
-    setTrimEnd,
     videoSegments,
     addVideoSegment,
-    setVideoSegments,
   } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -553,33 +541,18 @@ export function Step3Preview() {
       addVideoSegment(splitTime, duration);
     } else {
       const segmentToSplit = videoSegments.find(
-        seg => splitTime > seg.start && splitTime < seg.end
+        s => s.start < splitTime && s.end > splitTime
       );
 
       if (segmentToSplit) {
-        const newSegments = videoSegments.filter(seg => seg.id !== segmentToSplit.id);
-
-        newSegments.push({
-          id: Math.random().toString(36).substr(2, 9),
-          start: segmentToSplit.start,
-          end: splitTime,
-          selected: false
-        });
-        newSegments.push({
-          id: Math.random().toString(36).substr(2, 9),
-          start: splitTime,
-          end: segmentToSplit.end,
-          selected: true
-        });
-
-        setVideoSegments(newSegments.sort((a, b) => a.start - b.start));
+        addVideoSegment(splitTime, segmentToSplit.end);
       }
     }
   };
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 lg:flex-row">
-      {/* LEFT: phone frame */}
+      {/* LEFT: Video Player & Controls */}
       <div className="flex flex-col items-center gap-3">
         <div className="flex gap-2">
           <button onClick={() => nudgeY(-5)} disabled={!selectedCap}
@@ -634,119 +607,20 @@ export function Step3Preview() {
           <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
             {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
           </button>
-          {/* Timeline with trim markers */}
-          <div className="relative flex-1">
-            {/* Trim region overlay */}
-            {duration > 0 && (
-              <div className="absolute inset-0 flex items-center pointer-events-none">
-                <div className="relative h-1.5 w-full rounded-full">
-                  {trimStart > 0 && (
-                    <div
-                      className="absolute top-0 left-0 h-full rounded-l-full bg-destructive/30"
-                      style={{ width: `${(trimStart / duration) * 100}%` }}
-                    />
-                  )}
-                  {trimEnd !== null && trimEnd < duration && (
-                    <div
-                      className="absolute top-0 right-0 h-full rounded-r-full bg-destructive/30"
-                      style={{ width: `${((duration - trimEnd) / duration) * 100}%` }}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-            <input
-              type="range" min="0" max={duration || 1} step="0.01" value={currentTime}
-              onChange={(e) => {
-                const t = parseFloat(e.target.value);
-                setCurrentTime(t);
-                if (videoRef.current) videoRef.current.currentTime = t;
-              }}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-            />
-          </div>
+          <input
+            type="range" min="0" max={duration || 1} step="0.01" value={currentTime}
+            onChange={(e) => {
+              const t = parseFloat(e.target.value);
+              setCurrentTime(t);
+              if (videoRef.current) videoRef.current.currentTime = t;
+            }}
+            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+          />
         </div>
         <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
-
-        {/* Video Editing Toolbar */}
-        <div className="w-full max-w-[270px] rounded-xl border border-border bg-card p-2">
-          <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Video Edit</p>
-          <div className="grid grid-cols-4 gap-1">
-            <button
-              onClick={() => {
-                setTrimStart(currentTime);
-                if (trimEnd !== null && currentTime >= trimEnd) setTrimEnd(null);
-              }}
-              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
-              title="Set trim start at playhead"
-            >
-              <ArrowLeftToLine className="h-3.5 w-3.5" />
-              In
-            </button>
-            <button
-              onClick={() => {
-                setTrimEnd(currentTime);
-                if (currentTime <= trimStart) setTrimStart(0);
-              }}
-              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
-              title="Set trim end at playhead"
-            >
-              <ArrowRightToLine className="h-3.5 w-3.5" />
-              Out
-            </button>
-            <button
-              onClick={() => {
-                if (!isPaused) return;
-                const splitTime = currentTime;
-                // Split any caption that spans the current time
-                const newCaptions = [...captions];
-                const toAdd: CaptionSegment[] = [];
-                for (const cap of newCaptions) {
-                  if (cap.start < splitTime && cap.end > splitTime) {
-                    const secondHalf: CaptionSegment = {
-                      ...cap,
-                      id: Math.random().toString(36).substr(2, 9),
-                      start: splitTime,
-                    };
-                    cap.end = splitTime;
-                    toAdd.push(secondHalf);
-                  }
-                }
-                setCaptions([...newCaptions, ...toAdd].sort((a, b) => a.start - b.start));
-              }}
-              disabled={!isPaused}
-              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground disabled:opacity-30"
-              title="Split caption at playhead"
-            >
-              <Scissors className="h-3.5 w-3.5" />
-              Split
-            </button>
-            <button
-              onClick={() => {
-                setTrimStart(0);
-                setTrimEnd(null);
-              }}
-              className="flex flex-col items-center gap-0.5 rounded-lg bg-secondary px-1 py-1.5 text-[10px] font-bold text-muted-foreground transition hover:bg-secondary/70 hover:text-foreground"
-              title="Reset trim points"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          </div>
-          {(trimStart > 0 || trimEnd !== null) && (
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-2 py-1 text-[10px] text-primary">
-              <span>Trim: {formatTime(trimStart)} – {formatTime(trimEnd ?? duration)}</span>
-              <span>{formatTime((trimEnd ?? duration) - trimStart)} total</span>
-            </div>
-          )}
-        </div>
-
-        <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-          Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
-        </p>
 
         {/* Video Segment Timeline */}
         <VideoSegmentTimeline
@@ -755,14 +629,18 @@ export function Step3Preview() {
           isPaused={isPaused}
           onSplitVideo={handleSplitVideo}
         />
+
+        <p className="max-w-[270px] text-center text-xs text-muted-foreground">
+          Pause and select a caption. Drag to move · double-click to edit text · drag corners to resize.
+        </p>
       </div>
 
-      {/* RIGHT: settings panel */}
+      {/* RIGHT: Caption Settings */}
       <div className="flex-1 space-y-4">
         {/* Caption list */}
         <div className="rounded-2xl border border-border bg-card">
           <div className="flex items-center justify-between px-4 py-3">
-            <h3 className="font-display text-sm tracking-wide">Segments</h3>
+            <h3 className="font-display text-sm tracking-wide">Captions</h3>
             <span className="text-xs text-muted-foreground">{captions.length} total</span>
           </div>
           <div className="max-h-40 overflow-y-auto">
@@ -776,7 +654,6 @@ export function Step3Preview() {
                   key={cap.id}
                   onClick={() => {
                     setSelectedId(cap.id);
-                    // Jump video to this segment's start time
                     const seekTime = cap.start;
                     setCurrentTime(seekTime);
                     if (videoRef.current) {
@@ -794,7 +671,7 @@ export function Step3Preview() {
                   <span className="text-sm">{preset?.emoji}</span>
                   <span className="flex-1 truncate text-sm">{cap.text || "(empty)"}</span>
                   <span className="text-xs text-muted-foreground">
-                    {cap.start.toFixed(1)}s – {cap.end.toFixed(1)}s
+                    {cap.start.toFixed(1)}s
                   </span>
                 </button>
               );
@@ -806,7 +683,10 @@ export function Step3Preview() {
         {selectedCap ? (
           <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm tracking-wide">Edit Caption</h3>
+              <h3 className="font-display text-sm tracking-wide flex items-center gap-2">
+                <Edit3 className="h-4 w-4" />
+                Edit Caption
+              </h3>
               <button
                 onClick={() => { removeCaption(selectedCap.id); setSelectedId(null); }}
                 className="p-1 text-muted-foreground transition-colors hover:text-destructive"
@@ -965,7 +845,7 @@ export function Step3Preview() {
           <div className="rounded-2xl border border-border bg-card p-8 text-center">
             <p className="text-3xl">☝️</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Select a segment from the list above to edit its settings.
+              Select a caption to edit, or use video editor below to split and delete video segments.
             </p>
           </div>
         )}
