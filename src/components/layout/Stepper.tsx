@@ -1,26 +1,27 @@
 import { useCaptionStore } from "@/lib/caption-context";
-import { Check, Edit3, UploadCloud, PlaySquare, Download } from "lucide-react";
+import { Check, Edit3, UploadCloud, Scissors, PlaySquare, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
   { num: 1, label: "Captions", icon: Edit3 },
   { num: 2, label: "Upload", icon: UploadCloud },
-  { num: 3, label: "Preview", icon: PlaySquare },
-  { num: 4, label: "Export", icon: Download },
+  { num: 3, label: "Edit", icon: Scissors },
+  { num: 4, label: "Preview", icon: PlaySquare },
+  { num: 5, label: "Export", icon: Download },
 ];
 
 export function Stepper() {
   const { currentStep } = useCaptionStore();
 
   return (
-    <div className="relative mx-auto flex max-w-xl items-center justify-between px-4 py-6">
+    <div className="relative mx-auto flex max-w-2xl items-center justify-between px-4 py-6">
       {/* Background track */}
-      <div className="absolute left-[12%] right-[12%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary" />
+      <div className="absolute left-[10%] right-[10%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary" />
 
       {/* Progress track */}
       <div
-        className="absolute left-[12%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all duration-500"
-        style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 76}%` }}
+        className="absolute left-[10%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all duration-500"
+        style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 80}%` }}
       />
 
       {STEPS.map((step) => {

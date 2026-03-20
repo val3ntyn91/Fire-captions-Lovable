@@ -1,0 +1,348 @@
+import { useState, useRef, useEffect } from "react";
+import { useCaptionStore, type CaptionSegment, type FontChoice } from "@/lib/caption-context";
+import { Play, Pause, SkipBack } from "lucide-react";
+import { formatTime } from "@/lib/format-time";
+import { motion, AnimatePresence } from "framer-motion";
+
+const FRAME_W = 270;
+const FRAME_H = 480;
+const MAX_CHARS = 20;
+
+function clamp(val: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, val));
+}
+
+const FONT_MAP: Record<FontChoice, { css: string; caps: boolean }> = {
+  "russo-one": { css: "'Russo One', sans-serif", caps: true },
+  "bebas-neue": { css: "'Bebas Neue', cursive", caps: true },
+  "anton": { css: "'Anton', sans-serif", caps: true },
+  "bangers": { css: "'Bangers', cursive", caps: true },
+  "oswald": { css: "'Oswald', sans-serif", caps: true },
+  "permanent-marker": { css: "'Permanent Marker', cursive", caps: false },
+  "inter": { css: "Inter, sans-serif", caps: false },
+  "righteous": { css: "'Righteous', cursive", caps: false },
+  "bungee": { css: "'Bungee', cursive", caps: true },
+  "passion-one": { css: "'Passion One', cursive", caps: true },
+  "black-ops-one": { css: "'Black Ops One', cursive", caps: true },
+  "alfa-slab": { css: "'Alfa Slab One', cursive", caps: true },
+  "monoton": { css: "'Monoton', cursive", caps: false },
+};
+
+function getChunks(text: string): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const chunks: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const w = word.slice(0, MAX_CHARS);
+    if (!current) { current = w; }
+    else if ((current + " " + w).length <= MAX_CHARS) { current += " " + w; }
+    else { chunks.push(current); current = w; }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function getChunkDur(cap: CaptionSegment): number {
+  if (cap.wordDuration !== null && cap.wordDuration > 0) return cap.wordDuration;
+  return 1.2;
+}
+
+function getEffectiveEnd(cap: CaptionSegment): number {
+  return cap.start + getChunks(cap.text).length * getChunkDur(cap);
+}
+
+const CAPTION_DELAY = 0.7;
+const GROUP_STAGGER = 0.3;
+
+function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
+  const groupCaps = captions.filter(c => c.groupId === groupId);
+  const groupStart = Math.min(...groupCaps.map(c => c.start));
+  let nextStart = Infinity;
+  for (const cap of captions) {
+    if (cap.groupId !== groupId && cap.start > groupStart) {
+      nextStart = Math.min(nextStart, cap.start);
+    }
+  }
+  if (nextStart === Infinity) {
+    return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
+  }
+  return nextStart;
+}
+
+function getActiveCaptions(
+  captions: CaptionSegment[],
+  rawT: number
+): Array<CaptionSegment & { displayY: number }> {
+  const BASE_Y = 75;
+  const GAP = 6;
+  const t = rawT - CAPTION_DELAY;
+  if (t < 0) return [];
+
+  const active: CaptionSegment[] = [];
+  for (const cap of captions) {
+    if (cap.groupId) {
+      const groupCaps = captions.filter(c => c.groupId === cap.groupId);
+      groupCaps.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+      const idx = groupCaps.indexOf(cap);
+      const staggeredStart = cap.start + idx * GROUP_STAGGER;
+      const groupEnd = getGroupEndTime(cap.groupId, captions);
+      if (t >= staggeredStart && t < groupEnd) active.push(cap);
+    } else {
+      const effEnd = getEffectiveEnd(cap);
+      if (t >= cap.start && t < effEnd) active.push(cap);
+    }
+  }
+
+  const result: Array<CaptionSegment & { displayY: number }> = [];
+  const grouped = new Map<string, CaptionSegment[]>();
+  const ungrouped: CaptionSegment[] = [];
+  for (const cap of active) {
+    if (cap.groupId) {
+      const arr = grouped.get(cap.groupId) || [];
+      arr.push(cap);
+      grouped.set(cap.groupId, arr);
+    } else {
+      ungrouped.push(cap);
+    }
+  }
+  for (const cap of ungrouped) result.push({ ...cap, displayY: BASE_Y });
+  for (const [, group] of grouped) {
+    group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
+    const totalHeight = group.length * GAP;
+    const startY = BASE_Y - totalHeight / 2 + GAP / 2;
+    group.forEach((cap, i) => result.push({ ...cap, displayY: startY + i * GAP }));
+  }
+  return result;
+}
+
+function getMotionProps(style: string) {
+  switch (style) {
+    case "bold-pop": case "karaoke":
+      return { initial: { scale: 0.3, opacity: 0, y: 14 }, animate: { scale: [0.3, 1.22, 1], opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.85, transition: { duration: 0.08 } }, transition: { type: "spring" as const, stiffness: 500, damping: 22 } };
+    case "energetic-flicker":
+      return { initial: { opacity: 0, rotate: -4, scale: 0.85 }, animate: { opacity: [0, 1, 0.65, 1], rotate: [-4, 3, 0], scale: [0.85, 1.06, 1] }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.18 } };
+    case "slide-in":
+      return { initial: { x: -90, opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: 80, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "spring" as const, stiffness: 380, damping: 28 } };
+    case "zoom-pulse":
+      return { initial: { scale: 0, opacity: 0 }, animate: { scale: [0, 1.35, 0.92, 1.06, 1], opacity: 1 }, exit: { scale: 0, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "tween" as const, duration: 0.42 } };
+    case "shake":
+      return { initial: { opacity: 0, x: 0 }, animate: { opacity: 1, x: [0, -7, 7, -5, 5, -3, 3, 0] }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.32 } };
+    case "bounce-drop":
+      return { initial: { y: -60, opacity: 0 }, animate: { y: [-60, 8, -4, 2, 0], opacity: 1 }, exit: { y: 40, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "tween" as const, duration: 0.5 } };
+    case "glitch":
+      return { initial: { opacity: 0, x: 0, skewX: 0 }, animate: { opacity: [0, 1, 0.7, 1, 0.8, 1], x: [0, -4, 6, -2, 3, 0], skewX: [0, -8, 5, -3, 0] }, exit: { opacity: 0, transition: { duration: 0.05 } }, transition: { type: "tween" as const, duration: 0.3 } };
+    case "wave":
+      return { initial: { y: 20, opacity: 0, rotate: -3 }, animate: { y: [20, -6, 3, -1, 0], opacity: 1, rotate: [-3, 2, -1, 0] }, exit: { y: -15, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "tween" as const, duration: 0.5 } };
+    case "neon-glow":
+      return { initial: { opacity: 0, scale: 0.9 }, animate: { opacity: [0, 1, 0.7, 1], scale: [0.9, 1.05, 1] }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { type: "tween" as const, duration: 0.4 } };
+    case "spin-in":
+      return { initial: { rotate: -180, scale: 0, opacity: 0 }, animate: { rotate: 0, scale: 1, opacity: 1 }, exit: { rotate: 90, scale: 0, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "spring" as const, stiffness: 200, damping: 18 } };
+    case "elastic":
+      return { initial: { scaleX: 0, opacity: 0 }, animate: { scaleX: [0, 1.3, 0.85, 1.1, 1], opacity: 1 }, exit: { scaleX: 0, opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.45 } };
+    case "fade-scale":
+      return { initial: { opacity: 0, scale: 1.4 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } }, transition: { type: "tween" as const, duration: 0.35 } };
+    case "stomp":
+      return { initial: { scale: 3, opacity: 0 }, animate: { scale: [3, 0.9, 1.05, 1], opacity: 1 }, exit: { scale: 0.5, opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.25 } };
+    default:
+      return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.12 } };
+  }
+}
+
+function PreviewCaptionBlock({ cap, displayY, currentTime }: { cap: CaptionSegment; displayY: number; currentTime: number }) {
+  const chunks = getChunks(cap.text);
+  if (chunks.length === 0) return null;
+
+  const chunkDur = getChunkDur(cap);
+  const rawIdx = Math.floor((currentTime - cap.start) / chunkDur);
+  const chunkIdx = clamp(rawIdx, 0, chunks.length - 1);
+  const rawChunk = chunks[chunkIdx];
+
+  const fontInfo = FONT_MAP[cap.fontFamily ?? "russo-one"] ?? FONT_MAP["russo-one"];
+  const isKaraoke = cap.style === "karaoke";
+  const isFlicker = cap.style === "energetic-flicker";
+  const isTypewriter = cap.style === "typewriter";
+  const isNeon = cap.style === "neon-glow";
+  const isGlitch = cap.style === "glitch";
+
+  let displayChunk = rawChunk;
+  let showCursor = false;
+  if (isTypewriter) {
+    const timeInChunk = Math.max(0, currentTime - (cap.start + chunkIdx * chunkDur));
+    const visibleCount = Math.min(rawChunk.length, Math.floor(timeInChunk / 0.05) + 1);
+    displayChunk = rawChunk.slice(0, visibleCount);
+    showCursor = visibleCount < rawChunk.length;
+  }
+
+  const charCount = displayChunk.length;
+  const scaledFontSize = charCount > 12 ? Math.max(8, Math.round(cap.fontSize * (12 / charCount))) : charCount > 8 ? Math.max(8, Math.round(cap.fontSize * 0.85)) : cap.fontSize;
+  const textTransform = fontInfo.caps ? ("uppercase" as const) : ("none" as const);
+  const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
+
+  const textShadow = isFlicker
+    ? `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${cap.color}`
+    : isTypewriter
+    ? `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px rgba(0,230,255,0.35)`
+    : isNeon
+    ? `0 0 7px ${wordColor}, 0 0 20px ${wordColor}, 0 0 40px ${wordColor}, 0 0 80px ${wordColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
+    : isGlitch
+    ? `-3px -3px 0 #ff0040, 3px 3px 0 #00ffff, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000`
+    : `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
+
+  const motionProps = getMotionProps(cap.style);
+
+  return (
+    <div style={{ position: "absolute", left: "50%", top: `${displayY}%`, transform: "translateX(-50%) translateY(-50%)", zIndex: 10, display: "flex", justifyContent: "center" }}>
+      <motion.div key={`${cap.id}-${chunkIdx}`} {...motionProps}>
+        <span style={{ fontFamily: fontInfo.css, fontSize: `${scaledFontSize}px`, fontWeight: "bold", color: wordColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none" }}>
+          {displayChunk}
+          {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
+        </span>
+      </motion.div>
+    </div>
+  );
+}
+
+export function Step4Preview() {
+  const { captions, videoUrl, setCurrentStep, trimStart, trimEnd } = useCaptionStore();
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+
+  const effectiveStart = trimStart;
+  const effectiveEnd = trimEnd ?? duration;
+  const effectiveDuration = Math.max(0, effectiveEnd - effectiveStart);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onTime = () => {
+      const t = v.currentTime;
+      setCurrentTime(t);
+      // Auto-stop at trim end
+      if (trimEnd !== null && t >= trimEnd) {
+        v.pause();
+        v.currentTime = trimEnd;
+      }
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    const onLoaded = () => {
+      setDuration(v.duration);
+      // Seek to trim start on load
+      if (trimStart > 0) v.currentTime = trimStart;
+    };
+    v.addEventListener("timeupdate", onTime);
+    v.addEventListener("play", onPlay);
+    v.addEventListener("pause", onPause);
+    v.addEventListener("loadedmetadata", onLoaded);
+    return () => {
+      v.removeEventListener("timeupdate", onTime);
+      v.removeEventListener("play", onPlay);
+      v.removeEventListener("pause", onPause);
+      v.removeEventListener("loadedmetadata", onLoaded);
+    };
+  }, [trimStart, trimEnd]);
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (isPlaying) {
+      v.pause();
+    } else {
+      // If at or past trim end, restart from trim start
+      if (trimEnd !== null && v.currentTime >= trimEnd) {
+        v.currentTime = trimStart;
+      }
+      if (v.currentTime < trimStart) {
+        v.currentTime = trimStart;
+      }
+      v.play();
+    }
+  };
+
+  const restart = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = trimStart;
+    v.play();
+  };
+
+  const stackedCaptions = getActiveCaptions(captions, currentTime);
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4">
+      {/* Trim info banner */}
+      {(trimStart > 0 || trimEnd !== null) && (
+        <div className="flex items-center gap-3 rounded-xl bg-primary/10 px-4 py-2 text-sm text-primary">
+          <span>Showing trimmed video: {formatTime(effectiveStart)} – {formatTime(effectiveEnd)} ({formatTime(effectiveDuration)})</span>
+        </div>
+      )}
+
+      {/* Phone frame */}
+      <div
+        className="relative overflow-hidden rounded-3xl border-2 border-border bg-black"
+        style={{ width: FRAME_W, height: FRAME_H }}
+      >
+        {videoUrl ? (
+          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            No video uploaded.
+          </div>
+        )}
+
+        <AnimatePresence>
+          {stackedCaptions.map((item) => (
+            <PreviewCaptionBlock key={item.id} cap={item} displayY={item.displayY} currentTime={currentTime} />
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Playback controls */}
+      <div className="flex w-full max-w-[270px] items-center gap-2">
+        <button onClick={restart} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+          <SkipBack className="h-4 w-4" />
+        </button>
+        <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
+          {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
+        </button>
+        <input
+          type="range"
+          min={effectiveStart}
+          max={effectiveEnd || 1}
+          step="0.01"
+          value={clamp(currentTime, effectiveStart, effectiveEnd)}
+          onChange={(e) => {
+            const t = parseFloat(e.target.value);
+            setCurrentTime(t);
+            if (videoRef.current) videoRef.current.currentTime = t;
+          }}
+          className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+        />
+      </div>
+      <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
+        <span>{formatTime(clamp(currentTime, effectiveStart, effectiveEnd))}</span>
+        <span>{formatTime(effectiveEnd)}</span>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex w-full max-w-[270px] justify-between pt-2">
+        <button
+          onClick={() => setCurrentStep(3)}
+          className="rounded-xl bg-secondary px-5 py-3 font-display text-sm uppercase tracking-wider text-foreground transition-all hover:bg-secondary/70"
+        >
+          ← Edit
+        </button>
+        <button
+          onClick={() => setCurrentStep(5)}
+          className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
+        >
+          Export →
+        </button>
+      </div>
+    </div>
+  );
+}

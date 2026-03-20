@@ -9,7 +9,6 @@ const FRAME_W = 270;
 const FRAME_H = 480;
 const MAX_CHARS = 20;
 
-
 function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
 }
@@ -92,7 +91,6 @@ const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.3;
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
-  // Find the earliest start of any caption NOT in this group that starts after the group's start
   const groupCaps = captions.filter(c => c.groupId === groupId);
   const groupStart = Math.min(...groupCaps.map(c => c.start));
   let nextStart = Infinity;
@@ -102,7 +100,6 @@ function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
     }
   }
   if (nextStart === Infinity) {
-    // No next caption; use max effective end of group members
     return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
   }
   return nextStart;
@@ -118,12 +115,9 @@ function getActiveCaptions(
   if (t < 0) return [];
 
   const result: Array<CaptionSegment & { displayY: number }> = [];
-
-  // Find all active captions
   const active: CaptionSegment[] = [];
   for (const cap of captions) {
     if (cap.groupId) {
-      // Grouped: stagger appearance, stay until group end
       const groupCaps = captions.filter(c => c.groupId === cap.groupId);
       groupCaps.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
       const idx = groupCaps.indexOf(cap);
@@ -140,7 +134,6 @@ function getActiveCaptions(
     }
   }
 
-  // Group by groupId
   const grouped = new Map<string, CaptionSegment[]>();
   const ungrouped: CaptionSegment[] = [];
   for (const cap of active) {
@@ -313,7 +306,6 @@ function CaptionBlock({
     showCursor = visibleCount < rawChunk.length;
   }
 
-  // Auto-scale font size: reduce when more characters are shown
   const charCount = displayChunk.length;
   const scaledFontSize = charCount > 12
     ? Math.max(8, Math.round(cap.fontSize * (12 / charCount)))
@@ -426,7 +418,7 @@ function CaptionBlock({
   );
 }
 
-export function Step3Preview() {
+export function Step3Edit() {
   const {
     captions,
     setCaptions,
@@ -545,7 +537,6 @@ export function Step3Preview() {
 
   const handleSplitVideo = () => {
     if (!isPaused || duration === 0) return;
-
     const splitTime = currentTime;
 
     if (videoSegments.length === 0) {
@@ -558,7 +549,6 @@ export function Step3Preview() {
 
       if (segmentToSplit) {
         const newSegments = videoSegments.filter(seg => seg.id !== segmentToSplit.id);
-
         newSegments.push({
           id: Math.random().toString(36).substr(2, 9),
           start: segmentToSplit.start,
@@ -571,7 +561,6 @@ export function Step3Preview() {
           end: segmentToSplit.end,
           selected: true
         });
-
         setVideoSegments(newSegments.sort((a, b) => a.start - b.start));
       }
     }
@@ -636,7 +625,6 @@ export function Step3Preview() {
           </button>
           {/* Timeline with trim markers */}
           <div className="relative flex-1">
-            {/* Trim region overlay */}
             {duration > 0 && (
               <div className="absolute inset-0 flex items-center pointer-events-none">
                 <div className="relative h-1.5 w-full rounded-full">
@@ -701,7 +689,6 @@ export function Step3Preview() {
               onClick={() => {
                 if (!isPaused) return;
                 const splitTime = currentTime;
-                // Split any caption that spans the current time
                 const newCaptions = [...captions];
                 const toAdd: CaptionSegment[] = [];
                 for (const cap of newCaptions) {
@@ -776,7 +763,6 @@ export function Step3Preview() {
                   key={cap.id}
                   onClick={() => {
                     setSelectedId(cap.id);
-                    // Jump video to this segment's start time
                     const seekTime = cap.start;
                     setCurrentTime(seekTime);
                     if (videoRef.current) {
@@ -982,7 +968,7 @@ export function Step3Preview() {
             onClick={() => setCurrentStep(4)}
             className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
           >
-            Next: Export →
+            Next: Preview →
           </button>
         </div>
       </div>

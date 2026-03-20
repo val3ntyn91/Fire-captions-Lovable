@@ -3,8 +3,9 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Stepper } from "@/components/layout/Stepper";
 import { Step1Editor } from "@/components/steps/Step1Editor";
 import { Step2Upload } from "@/components/steps/Step2Upload";
-import { Step3Preview } from "@/components/steps/Step3Preview";
-import { Step4Export } from "@/components/steps/Step4Export";
+import { Step3Edit } from "@/components/steps/Step3Edit";
+import { Step4Preview } from "@/components/steps/Step4Preview";
+import { Step5Export } from "@/components/steps/Step5Export";
 
 export default function Home() {
   const { currentStep } = useCaptionStore();
@@ -26,8 +27,9 @@ export default function Home() {
 
         {currentStep === 1 && <Step1Editor />}
         {currentStep === 2 && <Step2Upload />}
-        {currentStep === 3 && <Step3Preview />}
-        {currentStep === 4 && <Step4Export />}
+        {currentStep === 3 && <Step3Edit />}
+        {currentStep === 4 && <Step4Preview />}
+        {currentStep === 5 && <Step5Export />}
       </div>
     </div>
   );
