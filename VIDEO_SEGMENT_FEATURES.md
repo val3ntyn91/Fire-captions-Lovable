@@ -21,12 +21,15 @@ Users can now split their video into multiple segments at any point during playb
 - **Delete Button**: When segments are selected, a delete button appears
 - **Multi-Delete**: Delete selected segments to remove unwanted portions of the video
 
-### 3. Adjustable Video Segments (Drag Edges)
+### 3. Adjustable Video Segments (Drag Edges & Split Points)
 
-Each video segment has draggable edges for precise trimming:
+Each video segment has draggable edges for precise trimming, and split points can be adjusted:
 
 - **Left Edge Handle**: Drag the left edge to adjust the segment start time
 - **Right Edge Handle**: Drag the right edge to adjust the segment end time
+- **Split Divider**: A draggable amber divider appears between consecutive segments where they meet
+  - Drag the split divider left or right to adjust where the split occurs
+  - Maintains synchronized boundaries - moving the divider adjusts both adjacent segments
 - **Visual Handles**: Handles are highlighted on hover and visible on both edges of each segment
 - **Boundary Constraints**: Segments cannot be dragged beyond their logical boundaries (0 to duration)
 - **Minimum Duration**: Segments maintain a minimum duration of 0.1 seconds
@@ -50,8 +53,24 @@ The video segment timeline provides a comprehensive overview:
 3. **Click "Split Video at Playhead"** to create segments
 4. **Select segments** by clicking them in the timeline or list
 5. **Delete unwanted segments** using the delete button
-6. **Adjust segment boundaries** by dragging the edge handles
+6. **Adjust segment boundaries** by:
+   - Dragging the edge handles (left/right edges) to extend or trim segments
+   - Dragging the split divider between segments to precisely position the split point
 7. **Continue with export** once satisfied with the segments
+
+## Advanced Adjustments
+
+### Fine-tuning Split Points
+After splitting a video, the amber split divider between segments allows you to fine-tune exactly where one segment ends and the next begins:
+- Click and drag the divider left to extend the left segment and reduce the right segment
+- Click and drag the divider right to reduce the left segment and extend the right segment
+- This is useful for repositioning splits without creating new ones
+
+### Example Scenario
+1. Split a 10-second video at 5 seconds (creating two 5-second segments)
+2. Decide the split should be at 4 seconds instead of 5 seconds
+3. Instead of deleting and re-splitting, simply drag the amber divider left
+4. The left segment now ends at 4 seconds, right segment starts at 4 seconds
 
 ## Technical Implementation
 

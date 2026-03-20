@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { useCaptionStore, type VideoSegment } from "@/lib/caption-context";
-import { Scissors, Trash2 } from "lucide-react";
+import { Scissors, Trash2, GripVertical } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 
 interface VideoSegmentTimelineProps {
@@ -8,6 +8,7 @@ interface VideoSegmentTimelineProps {
   currentTime: number;
   isPaused: boolean;
   onSplitVideo: () => void;
+  onSplitPointChange?: (segmentId: string, newSplitTime: number) => void;
 }
 
 export function VideoSegmentTimeline({
@@ -30,32 +31,57 @@ export function VideoSegmentTimeline({
     initialX: number;
     initialValue: number;
   } | null>(null);
+  const [draggingSplitDivider, setDraggingSplitDivider] = useState<{
+    leftSegmentId: string;
+    rightSegmentId: string;
+    initialX: number;
+    splitTime: number;
+  } | null>(null);
 
   useEffect(() => {
-    if (!dragging) return;
+    if (!dragging && !draggingSplitDivider) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      if (!timelineRef.current || !dragging) return;
+      if (!timelineRef.current) return;
 
       const rect = timelineRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const percent = Math.max(0, Math.min(1, x / rect.width));
       const newTime = percent * duration;
 
-      const segment = videoSegments.find(s => s.id === dragging.segmentId);
-      if (!segment) return;
+      if (draggingSplitDivider) {
+        const leftSegment = videoSegments.find(s => s.id === draggingSplitDivider.leftSegmentId);
+        const rightSegment = videoSegments.find(s => s.id === draggingSplitDivider.rightSegmentId);
 
-      if (dragging.edge === 'start') {
-        const clampedStart = Math.max(0, Math.min(newTime, segment.end - 0.1));
-        updateVideoSegment(dragging.segmentId, { start: clampedStart });
-      } else {
-        const clampedEnd = Math.min(duration, Math.max(newTime, segment.start + 0.1));
-        updateVideoSegment(dragging.segmentId, { end: clampedEnd });
+        if (leftSegment && rightSegment) {
+          const clampedTime = Math.max(
+            leftSegment.start + 0.1,
+            Math.min(rightSegment.end - 0.1, newTime)
+          );
+
+          updateVideoSegment(draggingSplitDivider.leftSegmentId, { end: clampedTime });
+          updateVideoSegment(draggingSplitDivider.rightSegmentId, { start: clampedTime });
+        }
+        return;
+      }
+
+      if (dragging) {
+        const segment = videoSegments.find(s => s.id === dragging.segmentId);
+        if (!segment) return;
+
+        if (dragging.edge === 'start') {
+          const clampedStart = Math.max(0, Math.min(newTime, segment.end - 0.1));
+          updateVideoSegment(dragging.segmentId, { start: clampedStart });
+        } else {
+          const clampedEnd = Math.min(duration, Math.max(newTime, segment.start + 0.1));
+          updateVideoSegment(dragging.segmentId, { end: clampedEnd });
+        }
       }
     };
 
     const handleMouseUp = () => {
       setDragging(null);
+      setDraggingSplitDivider(null);
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -65,7 +91,7 @@ export function VideoSegmentTimeline({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [dragging, duration, videoSegments, updateVideoSegment]);
+  }, [dragging, draggingSplitDivider, duration, videoSegments, updateVideoSegment]);
 
   const handleEdgeDragStart = (e: React.MouseEvent, segmentId: string, edge: 'start' | 'end') => {
     e.preventDefault();
@@ -125,37 +151,60 @@ export function VideoSegmentTimeline({
           />
 
           {/* Segments */}
-          {videoSegments.map((segment) => {
+          {videoSegments.map((segment, idx) => {
             const leftPercent = (segment.start / duration) * 100;
             const widthPercent = ((segment.end - segment.start) / duration) * 100;
+            const nextSegment = idx < videoSegments.length - 1 ? videoSegments[idx + 1] : null;
 
             return (
-              <div
-                key={segment.id}
-                className={`absolute top-1 bottom-1 rounded transition-all cursor-pointer ${
-                  segment.selected
-                    ? 'bg-primary/40 border-2 border-primary'
-                    : 'bg-accent/30 border border-accent/50 hover:bg-accent/40'
-                }`}
-                style={{
-                  left: `${leftPercent}%`,
-                  width: `${widthPercent}%`,
-                }}
-                onClick={() => handleSegmentClick(segment.id)}
-              >
-                {/* Left edge handle */}
+              <div key={segment.id}>
                 <div
-                  className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
-                  onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
-                  title="Drag to adjust start time"
-                />
+                  className={`absolute top-1 bottom-1 rounded transition-all cursor-pointer ${
+                    segment.selected
+                      ? 'bg-primary/40 border-2 border-primary'
+                      : 'bg-accent/30 border border-accent/50 hover:bg-accent/40'
+                  }`}
+                  style={{
+                    left: `${leftPercent}%`,
+                    width: `${widthPercent}%`,
+                  }}
+                  onClick={() => handleSegmentClick(segment.id)}
+                >
+                  {/* Left edge handle */}
+                  <div
+                    className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                    onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
+                    title="Drag to adjust start time"
+                  />
 
-                {/* Right edge handle */}
-                <div
-                  className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
-                  onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
-                  title="Drag to adjust end time"
-                />
+                  {/* Right edge handle */}
+                  <div
+                    className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                    onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
+                    title="Drag to adjust end time"
+                  />
+                </div>
+
+                {/* Split divider (between consecutive segments) */}
+                {nextSegment && segment.end === nextSegment.start && (
+                  <div
+                    className="absolute top-0 bottom-0 w-1.5 cursor-col-resize bg-amber-400/70 hover:bg-amber-400 transition-all z-10"
+                    style={{ left: `${(segment.end / duration) * 100}%`, transform: 'translateX(-50%)' }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setDraggingSplitDivider({
+                        leftSegmentId: segment.id,
+                        rightSegmentId: nextSegment.id,
+                        initialX: e.clientX,
+                        splitTime: segment.end,
+                      });
+                    }}
+                    title="Drag to adjust split point"
+                  >
+                    <GripVertical className="absolute top-1/2 left-1/2 h-4 w-4 transform -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
+                  </div>
+                )}
               </div>
             );
           })}
