@@ -218,7 +218,7 @@ export function Step1Editor() {
                 />
                 {groupColor && (
                   <span
-                    className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                    className="h-3 w-3 rounded-sm flex-shrink-0 border border-foreground/50"
                     style={{ backgroundColor: groupColor }}
                     title={`Group ${cap.groupId}`}
                   />

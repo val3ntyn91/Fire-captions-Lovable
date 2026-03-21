@@ -88,20 +88,26 @@ function getEffectiveEnd(cap: CaptionSegment): number {
 
 const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.3;
+const GROUP_HOLD_TIME = 1.5; // Groups stay visible for 1.5 seconds
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   const groupCaps = captions.filter(c => c.groupId === groupId);
   const groupStart = Math.min(...groupCaps.map(c => c.start));
+  const groupMinEnd = groupStart + GROUP_HOLD_TIME; // Group stays visible for at least 1.5s
+
   let nextStart = Infinity;
   for (const cap of captions) {
     if (cap.groupId !== groupId && cap.start > groupStart) {
       nextStart = Math.min(nextStart, cap.start);
     }
   }
+
   if (nextStart === Infinity) {
-    return Math.max(...groupCaps.map(c => getEffectiveEnd(c)));
+    // No next caption; use the max effective end of group members or 1.5s, whichever is longer
+    return Math.max(...groupCaps.map(c => getEffectiveEnd(c)), groupMinEnd);
   }
-  return nextStart;
+  // Return whichever is later: 1.5s after group start or when next caption starts
+  return Math.max(nextStart, groupMinEnd);
 }
 
 function getActiveCaptions(
