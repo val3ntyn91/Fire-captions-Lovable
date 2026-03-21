@@ -141,22 +141,33 @@ function getActiveCaptions(
     } else {
       const effEnd = getEffectiveEnd(cap);
 
-      // Find if there's a previous group that just ended
-      let effectiveStart = cap.start;
-      let previousGroupEnd = -Infinity;
+      // Find the immediately preceding group (if any)
+      let immediateGroupEnd = -Infinity;
+      const captionIndex = captions.indexOf(cap);
 
-      for (const prevCap of captions) {
-        if (prevCap.groupId && prevCap.start < cap.start) {
-          const prevGroupEnd = getGroupEndTime(prevCap.groupId, captions);
-          if (prevGroupEnd > previousGroupEnd) {
-            previousGroupEnd = prevGroupEnd;
-          }
+      // Look backwards to find the last group before this caption
+      for (let i = captionIndex - 1; i >= 0; i--) {
+        if (captions[i].groupId) {
+          immediateGroupEnd = getGroupEndTime(captions[i].groupId, captions);
+          break;
         }
       }
 
-      // If a group just ended, caption should appear right after the delay
-      if (previousGroupEnd > -Infinity) {
-        effectiveStart = Math.min(cap.start, previousGroupEnd + NEXT_CAPTION_DELAY);
+      // Only adjust timing for first caption after a group
+      let effectiveStart = cap.start;
+      if (immediateGroupEnd > -Infinity) {
+        // Check if this is the first ungrouped caption after the group
+        let isFirstAfterGroup = true;
+        for (let i = captionIndex - 1; i >= 0; i--) {
+          if (!captions[i].groupId) {
+            isFirstAfterGroup = false;
+            break;
+          }
+        }
+
+        if (isFirstAfterGroup) {
+          effectiveStart = immediateGroupEnd + NEXT_CAPTION_DELAY;
+        }
       }
 
       if (t >= effectiveStart && t < effEnd) {
