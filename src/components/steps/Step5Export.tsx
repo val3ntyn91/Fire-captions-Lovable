@@ -4,7 +4,7 @@ import { exportVideoWithCaptions } from "@/lib/ffmpeg-utils";
 import { Download, Loader2, Sparkles, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
-export function Step4Export() {
+export function Step5Export() {
   const { videoFile, captions, setCurrentStep, trimStart, trimEnd } = useCaptionStore();
   const [resolution, setResolution] = useState<'720p' | '1080p'>('1080p');
   const [isExporting, setIsExporting] = useState(false);
@@ -127,7 +127,7 @@ export function Step4Export() {
           <button
             onClick={() => {
               if (resultUrl) setResultUrl(null);
-              else setCurrentStep(3);
+              else setCurrentStep(4);
             }}
             className="rounded-xl px-6 py-3 font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
