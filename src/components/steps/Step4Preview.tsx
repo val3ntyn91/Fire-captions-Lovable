@@ -88,7 +88,7 @@ function getEffectiveEnd(cap: CaptionSegment): number {
 
 const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.2;
-const GROUP_HOLD_TIME = 1.0; // Groups stay visible for 1 second minimum
+const GROUP_HOLD_TIME = 0.7; // Groups stay visible for 0.7 second minimum
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   const groupCaps = captions.filter(c => c.groupId === groupId);
