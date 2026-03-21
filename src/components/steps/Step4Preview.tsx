@@ -88,7 +88,7 @@ function getEffectiveEnd(cap: CaptionSegment): number {
 
 const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.2;
-const NEXT_CAPTION_DELAY = 0; // No delay - next caption appears immediately after group finishes
+const NEXT_CAPTION_DELAY = 0.5; // Next caption appears 0.5s after group finishes
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   const groupCaps = captions.filter(c => c.groupId === groupId);
@@ -140,7 +140,26 @@ function getActiveCaptions(
       }
     } else {
       const effEnd = getEffectiveEnd(cap);
-      if (t >= cap.start && t < effEnd) {
+
+      // Find if there's a previous group that just ended
+      let effectiveStart = cap.start;
+      let previousGroupEnd = -Infinity;
+
+      for (const prevCap of captions) {
+        if (prevCap.groupId && prevCap.start < cap.start) {
+          const prevGroupEnd = getGroupEndTime(prevCap.groupId, captions);
+          if (prevGroupEnd > previousGroupEnd) {
+            previousGroupEnd = prevGroupEnd;
+          }
+        }
+      }
+
+      // If a group just ended, caption should appear right after the delay
+      if (previousGroupEnd > -Infinity) {
+        effectiveStart = Math.min(cap.start, previousGroupEnd + NEXT_CAPTION_DELAY);
+      }
+
+      if (t >= effectiveStart && t < effEnd) {
         active.push(cap);
       }
     }
