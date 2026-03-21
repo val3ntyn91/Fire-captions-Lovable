@@ -79,7 +79,7 @@ function getChunks(text: string): string[] {
 
 function getChunkDur(cap: CaptionSegment): number {
   if (cap.wordDuration !== null && cap.wordDuration > 0) return cap.wordDuration;
-  return 1.2;
+  return 0.8; // Shorter duration per chunk
 }
 
 function getEffectiveEnd(cap: CaptionSegment): number {
@@ -87,8 +87,8 @@ function getEffectiveEnd(cap: CaptionSegment): number {
 }
 
 const CAPTION_DELAY = 0.7;
-const GROUP_STAGGER = 0.3;
-const GROUP_HOLD_TIME = 1.5; // Groups stay visible for 1.5 seconds
+const GROUP_STAGGER = 0.2;
+const GROUP_HOLD_TIME = 1.0; // Groups stay visible for 1 second minimum
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   const groupCaps = captions.filter(c => c.groupId === groupId);
