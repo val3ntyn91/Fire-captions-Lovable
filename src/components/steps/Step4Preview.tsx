@@ -88,7 +88,7 @@ function getEffectiveEnd(cap: CaptionSegment): number {
 
 const CAPTION_DELAY = 0.7;
 const GROUP_STAGGER = 0.2;
-const NEXT_CAPTION_DELAY = 1.3; // Delay before next caption appears after group finishes
+const NEXT_CAPTION_DELAY = 0; // No delay - next caption appears immediately after group finishes
 
 function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
   const groupCaps = captions.filter(c => c.groupId === groupId);
