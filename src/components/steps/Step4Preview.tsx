@@ -79,7 +79,7 @@ function getChunks(text: string): string[] {
 
 function getChunkDur(cap: CaptionSegment): number {
   if (cap.wordDuration !== null && cap.wordDuration > 0) return cap.wordDuration;
-  return 0.8; // Shorter duration per chunk
+  return 0.9; // Caption display time: 0.9 seconds per chunk
 }
 
 function getEffectiveEnd(cap: CaptionSegment): number {
