@@ -45,7 +45,7 @@ export function Step1Editor() {
     outline: true,
     posX: 50,
     posY: 75,
-    wordDuration: 1.2,
+    wordDuration: 0.9, // Default: 0.9 seconds per chunk
     groupId: null as string | null,
   });
 
@@ -72,7 +72,7 @@ export function Step1Editor() {
     const lines = splitToLines(bulkText);
     let currentTime = 0;
     lines.forEach((line) => {
-      const duration = 1.2;
+      const duration = 0.9; // Default caption duration: 0.9 seconds
       addCaption({ text: line, start: currentTime, end: currentTime + duration, ...randomCap() });
       currentTime += duration + 0.05;
     });
@@ -81,7 +81,7 @@ export function Step1Editor() {
 
   const handleAddNew = () => {
     const lastEnd = captions.length > 0 ? captions[captions.length - 1].end : 0;
-    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...randomCap() });
+    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 0.9, ...randomCap() });
   };
 
   const toggleSelect = (id: string) => {
