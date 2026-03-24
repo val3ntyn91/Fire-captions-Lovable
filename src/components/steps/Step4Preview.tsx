@@ -334,7 +334,7 @@ export function Step4Preview() {
           onClick={() => setCurrentStep(3)}
           className="rounded-xl bg-secondary px-5 py-3 font-display text-sm uppercase tracking-wider text-foreground transition-all hover:bg-secondary/70"
         >
-          ← Edit
+          ← Captions
         </button>
         <button
           onClick={() => setCurrentStep(5)}

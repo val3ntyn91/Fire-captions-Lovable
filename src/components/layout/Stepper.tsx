@@ -1,11 +1,11 @@
 import { useCaptionStore } from "@/lib/caption-context";
-import { Check, Edit3, UploadCloud, Scissors, PlaySquare, Download } from "lucide-react";
+import { Check, UploadCloud, Scissors, Edit3, PlaySquare, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
-  { num: 1, label: "Captions", icon: Edit3 },
-  { num: 2, label: "Upload", icon: UploadCloud },
-  { num: 3, label: "Edit", icon: Scissors },
+  { num: 1, label: "Upload", icon: UploadCloud },
+  { num: 2, label: "Edit", icon: Scissors },
+  { num: 3, label: "Captions", icon: Edit3 },
   { num: 4, label: "Preview", icon: PlaySquare },
   { num: 5, label: "Export", icon: Download },
 ];
@@ -15,10 +15,7 @@ export function Stepper() {
 
   return (
     <div className="relative mx-auto flex max-w-2xl items-center justify-between px-4 py-6">
-      {/* Background track */}
       <div className="absolute left-[10%] right-[10%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary" />
-
-      {/* Progress track */}
       <div
         className="absolute left-[10%] top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all duration-500"
         style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 80}%` }}
@@ -42,12 +39,7 @@ export function Stepper() {
               {isCompleted ? (
                 <Check className="h-5 w-5 text-primary-foreground" />
               ) : (
-                <Icon
-                  className={cn(
-                    "h-5 w-5",
-                    isCurrent ? "text-primary" : "text-muted-foreground"
-                  )}
-                />
+                <Icon className={cn("h-5 w-5", isCurrent ? "text-primary" : "text-muted-foreground")} />
               )}
             </div>
             <span

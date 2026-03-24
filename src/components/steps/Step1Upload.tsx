@@ -4,7 +4,7 @@ import { useCaptionStore } from "@/lib/caption-context";
 import { UploadCloud, Film, X } from "lucide-react";
 import { motion } from "framer-motion";
 
-export function Step2Upload() {
+export function Step1Upload() {
   const { videoFile, setVideoFile, videoUrl, setCurrentStep } = useCaptionStore();
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -69,25 +69,15 @@ export function Step2Upload() {
           </div>
 
           {videoUrl && (
-            <video
-              src={videoUrl}
-              controls
-              className="w-full rounded-xl"
-            />
+            <video src={videoUrl} controls className="w-full rounded-xl" />
           )}
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex justify-end pt-2">
             <button
-              onClick={() => setCurrentStep(1)}
-              className="rounded-xl px-6 py-3 font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Back
-            </button>
-            <button
-              onClick={() => setCurrentStep(3)}
+              onClick={() => setCurrentStep(2)}
               className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
             >
-              Next: Preview
+              Next: Edit Video
             </button>
           </div>
         </div>

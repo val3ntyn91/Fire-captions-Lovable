@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Plus, Trash2, Link, Unlink } from "lucide-react";
+import { Plus, Trash2, Link, Unlink, Film } from "lucide-react";
 import { motion } from "framer-motion";
+import { formatTime } from "@/lib/format-time";
 
 const MAX_CHARS = 20;
 
@@ -28,13 +29,28 @@ function randomFrom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// Simple color for group badges
 const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
 
-export function Step1Editor() {
-  const { captions, addCaption, updateCaption, removeCaption, setCurrentStep } = useCaptionStore();
+export function Step3Captions() {
+  const { captions, addCaption, updateCaption, removeCaption, setCurrentStep, videoUrl, trimStart, trimEnd } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoDuration, setVideoDuration] = useState(0);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onLoaded = () => setVideoDuration(v.duration);
+    v.addEventListener("loadedmetadata", onLoaded);
+    return () => v.removeEventListener("loadedmetadata", onLoaded);
+  }, [videoUrl]);
+
+  // Effective duration based on trim
+  const effectiveStart = trimStart;
+  const effectiveEnd = trimEnd ?? videoDuration;
+  const effectiveDuration = Math.max(0, effectiveEnd - effectiveStart);
 
   const randomCap = () => ({
     style: randomFrom(AUTO_STYLES),
@@ -73,7 +89,10 @@ export function Step1Editor() {
     let currentTime = 0;
     lines.forEach((line) => {
       const duration = 1.2;
-      addCaption({ text: line, start: currentTime, end: currentTime + duration, ...randomCap() });
+      // Only add captions that fit within the edited video duration
+      if (currentTime + duration <= effectiveDuration + 0.5) {
+        addCaption({ text: line, start: currentTime, end: currentTime + duration, ...randomCap() });
+      }
       currentTime += duration + 0.05;
     });
     setBulkText("");
@@ -81,7 +100,10 @@ export function Step1Editor() {
 
   const handleAddNew = () => {
     const lastEnd = captions.length > 0 ? captions[captions.length - 1].end : 0;
-    addCaption({ text: "NEW CAPTION", start: lastEnd + 0.1, end: lastEnd + 1.3, ...randomCap() });
+    const newStart = lastEnd + 0.1;
+    if (newStart < effectiveDuration) {
+      addCaption({ text: "NEW CAPTION", start: newStart, end: Math.min(newStart + 1.2, effectiveDuration), ...randomCap() });
+    }
   };
 
   const toggleSelect = (id: string) => {
@@ -96,7 +118,6 @@ export function Step1Editor() {
   const handleGroup = () => {
     if (selectedIds.size < 2) return;
     const groupId = Math.random().toString(36).substr(2, 6);
-    // Align timing: all grouped captions share the earliest start
     const selected = captions.filter((c) => selectedIds.has(c.id));
     const earliestStart = Math.min(...selected.map((c) => c.start));
     const latestEnd = Math.max(...selected.map((c) => c.end));
@@ -113,7 +134,6 @@ export function Step1Editor() {
     setSelectedIds(new Set());
   };
 
-  // Get unique group IDs for color mapping
   const groupColorMap = new Map<string, string>();
   let colorIdx = 0;
   for (const cap of captions) {
@@ -131,9 +151,21 @@ export function Step1Editor() {
       animate={{ opacity: 1, y: 0 }}
       className="mx-auto grid max-w-5xl gap-8 px-4 md:grid-cols-2"
     >
+      {/* Hidden video for duration */}
+      {videoUrl && <video ref={videoRef} src={videoUrl} className="hidden" preload="metadata" />}
+
       {/* Left: Quick Split */}
       <div className="rounded-2xl border border-border bg-card p-6">
         <h3 className="mb-4 font-display text-lg tracking-wide text-foreground">Quick Split</h3>
+
+        {/* Video info */}
+        {effectiveDuration > 0 && (
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
+            <Film className="h-3.5 w-3.5" />
+            <span>Edited video: {formatTime(effectiveDuration)} — captions will fit within this duration</span>
+          </div>
+        )}
+
         <p className="mb-3 text-sm text-muted-foreground">
           Paste your full caption text below. Each line will be auto-split into {MAX_CHARS}-char segments with rotating animation styles.
         </p>
@@ -241,13 +273,19 @@ export function Step1Editor() {
           })}
         </div>
 
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex items-center justify-between">
           <button
             onClick={() => setCurrentStep(2)}
+            className="rounded-xl px-6 py-3 font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+          >
+            ← Back
+          </button>
+          <button
+            onClick={() => setCurrentStep(4)}
             disabled={captions.length === 0}
             className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40 disabled:opacity-40 disabled:hover:translate-y-0"
           >
-            Next: Upload
+            Next: Preview
           </button>
         </div>
       </div>

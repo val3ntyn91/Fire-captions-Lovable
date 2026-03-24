@@ -1,9 +1,9 @@
 import { useCaptionStore } from "@/lib/caption-context";
 import { Navbar } from "@/components/layout/Navbar";
 import { Stepper } from "@/components/layout/Stepper";
-import { Step1Editor } from "@/components/steps/Step1Editor";
-import { Step2Upload } from "@/components/steps/Step2Upload";
-import { Step3Edit } from "@/components/steps/Step3Edit";
+import { Step1Upload } from "@/components/steps/Step1Upload";
+import { Step2VideoEdit } from "@/components/steps/Step2VideoEdit";
+import { Step3Captions } from "@/components/steps/Step3Captions";
 import { Step4Preview } from "@/components/steps/Step4Preview";
 import { Step5Export } from "@/components/steps/Step5Export";
 
@@ -21,13 +21,13 @@ export default function Home() {
             Forge Your Captions
           </h1>
           <p className="text-muted-foreground">
-            Type your captions, upload your video, and get TikTok-ready animated text — no audio needed.
+            Upload your video, edit it, add captions, and export — no audio needed.
           </p>
         </div>
 
-        {currentStep === 1 && <Step1Editor />}
-        {currentStep === 2 && <Step2Upload />}
-        {currentStep === 3 && <Step3Edit />}
+        {currentStep === 1 && <Step1Upload />}
+        {currentStep === 2 && <Step2VideoEdit />}
+        {currentStep === 3 && <Step3Captions />}
         {currentStep === 4 && <Step4Preview />}
         {currentStep === 5 && <Step5Export />}
       </div>
