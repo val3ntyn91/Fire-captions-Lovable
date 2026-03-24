@@ -1,4 +1,5 @@
-import type { CaptionSegment, StylePreset } from './caption-context';
+import type { CaptionSegment, StylePreset, VideoSegment } from './caption-context';
+import { getPlayableSegments, totalEffectiveDuration, realToEffective, type PlayableSegment } from './segment-utils';
 
 const MAX_CHARS = 20;
 
@@ -376,7 +377,8 @@ export async function exportVideoWithCaptions(
   resolution: '720p' | '1080p',
   onProgress: (progress: number) => void,
   trimStart = 0,
-  trimEnd?: number | null
+  trimEnd?: number | null,
+  videoSegments: VideoSegment[] = []
 ): Promise<{ url: string; mimeType: string }> {
   const canvasW = resolution === '1080p' ? 608 : 405;
   const canvasH = resolution === '1080p' ? 1080 : 720;
@@ -392,8 +394,8 @@ export async function exportVideoWithCaptions(
     video.load();
   });
 
-  const effectiveEnd = (trimEnd != null && trimEnd > 0) ? trimEnd : video.duration;
-  const effectiveStart = trimStart || 0;
+  const segments = getPlayableSegments(videoSegments, trimStart, trimEnd ?? null, video.duration);
+  const totalDur = totalEffectiveDuration(segments);
 
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
@@ -427,18 +429,21 @@ export async function exportVideoWithCaptions(
     recorder.onerror = (e) => reject(e);
 
     recorder.start(200);
-    video.currentTime = effectiveStart;
 
-    const totalDuration = effectiveEnd - effectiveStart;
+    let currentSegIdx = 0;
+
+    const seekToSegment = (idx: number): Promise<void> => {
+      return new Promise((res) => {
+        video.currentTime = segments[idx].start;
+        video.onseeked = () => res();
+      });
+    };
 
     const renderLoop = () => {
       const t = video.currentTime;
-      ctx.drawImage(video, 0, 0, canvasW, canvasH);
-      drawCaptionsOnFrame(ctx, captions, t, canvasW, canvasH);
-      const elapsed = t - effectiveStart;
-      onProgress(Math.min(99, Math.round((elapsed / totalDuration) * 100)));
+      const seg = segments[currentSegIdx];
 
-      if (video.ended || t >= effectiveEnd - 0.05) {
+      if (!seg || video.ended) {
         setTimeout(() => {
           recorder.stop();
           video.pause();
@@ -446,11 +451,39 @@ export async function exportVideoWithCaptions(
         }, 400);
         return;
       }
+
+      if (t >= seg.end - 0.05) {
+        // Move to next segment
+        currentSegIdx++;
+        if (currentSegIdx >= segments.length) {
+          setTimeout(() => {
+            recorder.stop();
+            video.pause();
+            onProgress(100);
+          }, 400);
+          return;
+        }
+        // Seek to next segment
+        video.pause();
+        seekToSegment(currentSegIdx).then(() => {
+          video.play().then(() => requestAnimationFrame(renderLoop));
+        });
+        return;
+      }
+
+      ctx.drawImage(video, 0, 0, canvasW, canvasH);
+      // Use effective time for captions
+      const effT = realToEffective(t, segments);
+      drawCaptionsOnFrame(ctx, captions, effT, canvasW, canvasH);
+      onProgress(Math.min(99, Math.round((effT / totalDur) * 100)));
+
       requestAnimationFrame(renderLoop);
     };
 
-    video.onplay = () => requestAnimationFrame(renderLoop);
-    video.onerror = () => reject(new Error("Video playback error during export"));
-    video.play().catch(reject);
+    seekToSegment(0).then(() => {
+      video.onplay = () => requestAnimationFrame(renderLoop);
+      video.onerror = () => reject(new Error("Video playback error during export"));
+      video.play().catch(reject);
+    });
   });
 }
