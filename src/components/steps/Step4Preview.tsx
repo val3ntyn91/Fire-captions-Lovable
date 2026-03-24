@@ -1,8 +1,16 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice } from "@/lib/caption-context";
 import { Play, Pause, SkipBack } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  getPlayableSegments,
+  totalEffectiveDuration,
+  effectiveToReal,
+  realToEffective,
+  findSegmentIndex,
+  type PlayableSegment,
+} from "@/lib/segment-utils";
 
 const FRAME_W = 270;
 const FRAME_H = 480;
@@ -72,11 +80,11 @@ function getGroupEndTime(groupId: string, captions: CaptionSegment[]): number {
 
 function getActiveCaptions(
   captions: CaptionSegment[],
-  rawT: number
+  effectiveTime: number
 ): Array<CaptionSegment & { displayY: number }> {
   const BASE_Y = 75;
   const GAP = 6;
-  const t = rawT - CAPTION_DELAY;
+  const t = effectiveTime - CAPTION_DELAY;
   if (t < 0) return [];
 
   const active: CaptionSegment[] = [];
@@ -204,35 +212,48 @@ function PreviewCaptionBlock({ cap, displayY, currentTime }: { cap: CaptionSegme
 }
 
 export function Step4Preview() {
-  const { captions, videoUrl, setCurrentStep, trimStart, trimEnd } = useCaptionStore();
+  const { captions, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [effectiveTime, setEffectiveTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const segIndexRef = useRef(0);
 
-  const effectiveStart = trimStart;
-  const effectiveEnd = trimEnd ?? duration;
-  const effectiveDuration = Math.max(0, effectiveEnd - effectiveStart);
+  const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+  const totalDur = totalEffectiveDuration(segments);
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     const onTime = () => {
       const t = v.currentTime;
-      setCurrentTime(t);
-      // Auto-stop at trim end
-      if (trimEnd !== null && t >= trimEnd) {
-        v.pause();
-        v.currentTime = trimEnd;
+      const currentSegIdx = segIndexRef.current;
+      const seg = segments[currentSegIdx];
+
+      if (seg && t >= seg.end - 0.03) {
+        // Move to next segment
+        const nextIdx = currentSegIdx + 1;
+        if (nextIdx < segments.length) {
+          segIndexRef.current = nextIdx;
+          v.currentTime = segments[nextIdx].start;
+        } else {
+          // End of all segments
+          v.pause();
+          segIndexRef.current = segments.length - 1;
+        }
       }
+
+      setEffectiveTime(realToEffective(v.currentTime, segments));
     };
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onLoaded = () => {
       setDuration(v.duration);
-      // Seek to trim start on load
-      if (trimStart > 0) v.currentTime = trimStart;
+      if (segments.length > 0) {
+        v.currentTime = segments[0].start;
+        segIndexRef.current = 0;
+      }
     };
     v.addEventListener("timeupdate", onTime);
     v.addEventListener("play", onPlay);
@@ -244,40 +265,50 @@ export function Step4Preview() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [trimStart, trimEnd]);
+  }, [trimStart, trimEnd, videoSegments.length, duration]);
 
-  const togglePlay = () => {
+  const togglePlay = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     if (isPlaying) {
       v.pause();
     } else {
-      // If at or past trim end, restart from trim start
-      if (trimEnd !== null && v.currentTime >= trimEnd) {
-        v.currentTime = trimStart;
-      }
-      if (v.currentTime < trimStart) {
-        v.currentTime = trimStart;
+      // If at end, restart
+      const effT = realToEffective(v.currentTime, segments);
+      if (effT >= totalDur - 0.1) {
+        segIndexRef.current = 0;
+        v.currentTime = segments[0]?.start ?? 0;
       }
       v.play();
     }
-  };
+  }, [isPlaying, segments, totalDur]);
 
-  const restart = () => {
+  const restart = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
-    v.currentTime = trimStart;
+    segIndexRef.current = 0;
+    v.currentTime = segments[0]?.start ?? 0;
     v.play();
-  };
+  }, [segments]);
 
-  const stackedCaptions = getActiveCaptions(captions, currentTime);
+  const handleSliderChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const effT = parseFloat(e.target.value);
+    const realT = effectiveToReal(effT, segments);
+    const segIdx = findSegmentIndex(realT, segments);
+    if (segIdx >= 0) segIndexRef.current = segIdx;
+    setEffectiveTime(effT);
+    if (videoRef.current) videoRef.current.currentTime = realT;
+  }, [segments]);
+
+  // Captions use effective time
+  const stackedCaptions = getActiveCaptions(captions, effectiveTime);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4">
       {/* Trim info banner */}
-      {(trimStart > 0 || trimEnd !== null) && (
+      {totalDur > 0 && totalDur < duration && (
         <div className="flex items-center gap-3 rounded-xl bg-primary/10 px-4 py-2 text-sm text-primary">
-          <span>Showing trimmed video: {formatTime(effectiveStart)} – {formatTime(effectiveEnd)} ({formatTime(effectiveDuration)})</span>
+          <span>Edited video: {formatTime(totalDur)} (from {formatTime(duration)} original)</span>
         </div>
       )}
 
@@ -296,7 +327,7 @@ export function Step4Preview() {
 
         <AnimatePresence>
           {stackedCaptions.map((item) => (
-            <PreviewCaptionBlock key={item.id} cap={item} displayY={item.displayY} currentTime={currentTime} />
+            <PreviewCaptionBlock key={item.id} cap={item} displayY={item.displayY} currentTime={effectiveTime} />
           ))}
         </AnimatePresence>
       </div>
@@ -311,22 +342,37 @@ export function Step4Preview() {
         </button>
         <input
           type="range"
-          min={effectiveStart}
-          max={effectiveEnd || 1}
+          min={0}
+          max={totalDur || 1}
           step="0.01"
-          value={clamp(currentTime, effectiveStart, effectiveEnd)}
-          onChange={(e) => {
-            const t = parseFloat(e.target.value);
-            setCurrentTime(t);
-            if (videoRef.current) videoRef.current.currentTime = t;
-          }}
+          value={effectiveTime}
+          onChange={handleSliderChange}
           className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
         />
       </div>
       <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
-        <span>{formatTime(clamp(currentTime, effectiveStart, effectiveEnd))}</span>
-        <span>{formatTime(effectiveEnd)}</span>
+        <span>{formatTime(effectiveTime)}</span>
+        <span>{formatTime(totalDur)}</span>
       </div>
+
+      {/* Segment indicators */}
+      {segments.length > 1 && (
+        <div className="flex w-full max-w-[270px] items-center gap-1">
+          <span className="text-[10px] text-muted-foreground">{segments.length} segments</span>
+          <div className="flex flex-1 gap-0.5">
+            {segments.map((seg, i) => {
+              const pct = ((seg.end - seg.start) / totalDur) * 100;
+              return (
+                <div
+                  key={i}
+                  className="h-1 rounded-full bg-primary/60"
+                  style={{ width: `${pct}%` }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Navigation */}
       <div className="flex w-full max-w-[270px] justify-between pt-2">
