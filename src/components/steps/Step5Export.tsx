@@ -126,11 +126,11 @@ export function Step5Export() {
           <button
             onClick={() => {
               if (resultUrl) setResultUrl(null);
-              else setCurrentStep(4);
+              else setCurrentStep(1);
             }}
             className="rounded-xl px-6 py-3 font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
-            Back
+            ← Back to Editor
           </button>
         </div>
       )}

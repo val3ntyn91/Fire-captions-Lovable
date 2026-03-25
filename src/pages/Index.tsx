@@ -1,10 +1,8 @@
 import { useCaptionStore } from "@/lib/caption-context";
 import { Navbar } from "@/components/layout/Navbar";
 import { Stepper } from "@/components/layout/Stepper";
-import { Step1Upload } from "@/components/steps/Step1Upload";
+import { UnifiedEditor } from "@/components/steps/UnifiedEditor";
 import { Step2VideoEdit } from "@/components/steps/Step2VideoEdit";
-import { Step3Captions } from "@/components/steps/Step3Captions";
-import { Step4Preview } from "@/components/steps/Step4Preview";
 import { Step5Export } from "@/components/steps/Step5Export";
 
 export default function Home() {
@@ -21,15 +19,13 @@ export default function Home() {
             Forge Your Captions
           </h1>
           <p className="text-muted-foreground">
-            Upload your video, edit it, add captions, and export — no audio needed.
+            Upload your video, add captions, preview, and export — all in one place.
           </p>
         </div>
 
-        {currentStep === 1 && <Step1Upload />}
+        {currentStep === 1 && <UnifiedEditor />}
         {currentStep === 2 && <Step2VideoEdit />}
-        {currentStep === 3 && <Step3Captions />}
-        {currentStep === 4 && <Step4Preview />}
-        {currentStep === 5 && <Step5Export />}
+        {currentStep === 3 && <Step5Export />}
       </div>
     </div>
   );
