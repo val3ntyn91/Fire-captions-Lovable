@@ -7,6 +7,7 @@ import { Step5Export } from "@/components/steps/Step5Export";
 
 export default function Home() {
   const { currentStep } = useCaptionStore();
+  console.log("[v0] Index page rendering, currentStep:", currentStep);
 
   return (
     <div className="min-h-screen bg-background">

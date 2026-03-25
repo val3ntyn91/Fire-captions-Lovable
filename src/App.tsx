@@ -9,7 +9,9 @@ import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+const App = () => {
+  console.log("[v0] App component rendering");
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <CaptionProvider>
@@ -24,6 +26,7 @@ const App = () => (
       </CaptionProvider>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;
