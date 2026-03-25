@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useDropzone } from "react-dropzone";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { 
@@ -276,7 +276,10 @@ export function UnifiedEditor() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<"quick" | "list">("quick");
 
-  const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+  const segments = useMemo(
+    () => getPlayableSegments(videoSegments, trimStart, trimEnd, duration),
+    [videoSegments, trimStart, trimEnd, duration]
+  );
   const totalDur = totalEffectiveDuration(segments);
   const effectiveDuration = totalDur || duration;
 
@@ -304,28 +307,29 @@ export function UnifiedEditor() {
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    const currentSegments = segments;
     const onTime = () => {
       const t = v.currentTime;
       const currentSegIdx = segIndexRef.current;
-      const seg = segments[currentSegIdx];
+      const seg = currentSegments[currentSegIdx];
       if (seg && t >= seg.end - 0.03) {
         const nextIdx = currentSegIdx + 1;
-        if (nextIdx < segments.length) {
+        if (nextIdx < currentSegments.length) {
           segIndexRef.current = nextIdx;
-          v.currentTime = segments[nextIdx].start;
+          v.currentTime = currentSegments[nextIdx].start;
         } else {
           v.pause();
-          segIndexRef.current = segments.length - 1;
+          segIndexRef.current = currentSegments.length - 1;
         }
       }
-      setEffectiveTime(realToEffective(v.currentTime, segments));
+      setEffectiveTime(realToEffective(v.currentTime, currentSegments));
     };
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onLoaded = () => {
       setDuration(v.duration);
-      if (segments.length > 0) {
-        v.currentTime = segments[0].start;
+      if (currentSegments.length > 0) {
+        v.currentTime = currentSegments[0].start;
         segIndexRef.current = 0;
       }
     };
@@ -339,7 +343,7 @@ export function UnifiedEditor() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [trimStart, trimEnd, videoSegments.length, duration]);
+  }, [segments]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
