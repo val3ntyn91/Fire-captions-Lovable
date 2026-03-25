@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice } from "@/lib/caption-context";
-import { Play, Pause, SkipBack } from "lucide-react";
+import { Play, Pause, SkipBack, Pencil, ChevronUp, ChevronDown } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -11,6 +11,7 @@ import {
   findSegmentIndex,
   type PlayableSegment,
 } from "@/lib/segment-utils";
+import { PreviewCaptionEditor } from "./PreviewCaptionEditor";
 
 const FRAME_W = 270;
 const FRAME_H = 480;
@@ -157,7 +158,11 @@ function getMotionProps(style: string) {
   }
 }
 
-function PreviewCaptionBlock({ cap, displayY, currentTime }: { cap: CaptionSegment; displayY: number; currentTime: number }) {
+function PreviewCaptionBlock({
+  cap, displayY, currentTime, isSelected, onSelect,
+}: {
+  cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
+}) {
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
 
@@ -200,9 +205,23 @@ function PreviewCaptionBlock({ cap, displayY, currentTime }: { cap: CaptionSegme
   const motionProps = getMotionProps(cap.style);
 
   return (
-    <div style={{ position: "absolute", left: "50%", top: `${displayY}%`, transform: "translateX(-50%) translateY(-50%)", zIndex: 10, display: "flex", justifyContent: "center" }}>
+    <div
+      onClick={(e) => { e.stopPropagation(); onSelect(); }}
+      style={{
+        position: "absolute", left: "50%", top: `${displayY}%`,
+        transform: "translateX(-50%) translateY(-50%)", zIndex: 10,
+        display: "flex", justifyContent: "center", cursor: "pointer",
+      }}
+    >
       <motion.div key={`${cap.id}-${chunkIdx}`} {...motionProps}>
-        <span style={{ fontFamily: fontInfo.css, fontSize: `${scaledFontSize}px`, fontWeight: "bold", color: wordColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none" }}>
+        <span
+          style={{
+            fontFamily: fontInfo.css, fontSize: `${scaledFontSize}px`, fontWeight: "bold",
+            color: wordColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none",
+            outline: isSelected ? "2px solid hsl(var(--primary))" : "none",
+            outlineOffset: "4px", borderRadius: "4px",
+          }}
+        >
           {displayChunk}
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
@@ -219,9 +238,13 @@ export function Step4Preview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const segIndexRef = useRef(0);
+  const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+  const [showCaptionList, setShowCaptionList] = useState(false);
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const totalDur = totalEffectiveDuration(segments);
+
+  const selectedCaption = captions.find(c => c.id === selectedCaptionId) ?? null;
 
   useEffect(() => {
     const v = videoRef.current;
@@ -230,20 +253,16 @@ export function Step4Preview() {
       const t = v.currentTime;
       const currentSegIdx = segIndexRef.current;
       const seg = segments[currentSegIdx];
-
       if (seg && t >= seg.end - 0.03) {
-        // Move to next segment
         const nextIdx = currentSegIdx + 1;
         if (nextIdx < segments.length) {
           segIndexRef.current = nextIdx;
           v.currentTime = segments[nextIdx].start;
         } else {
-          // End of all segments
           v.pause();
           segIndexRef.current = segments.length - 1;
         }
       }
-
       setEffectiveTime(realToEffective(v.currentTime, segments));
     };
     const onPlay = () => setIsPlaying(true);
@@ -273,7 +292,6 @@ export function Step4Preview() {
     if (isPlaying) {
       v.pause();
     } else {
-      // If at end, restart
       const effT = realToEffective(v.currentTime, segments);
       if (effT >= totalDur - 0.1) {
         segIndexRef.current = 0;
@@ -300,94 +318,147 @@ export function Step4Preview() {
     if (videoRef.current) videoRef.current.currentTime = realT;
   }, [segments]);
 
-  // Captions use effective time
   const stackedCaptions = getActiveCaptions(captions, effectiveTime);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4">
-      {/* Trim info banner */}
-      {totalDur > 0 && totalDur < duration && (
-        <div className="flex items-center gap-3 rounded-xl bg-primary/10 px-4 py-2 text-sm text-primary">
-          <span>Edited video: {formatTime(totalDur)} (from {formatTime(duration)} original)</span>
-        </div>
-      )}
-
-      {/* Phone frame */}
-      <div
-        className="relative overflow-hidden rounded-3xl border-2 border-border bg-black"
-        style={{ width: FRAME_W, height: FRAME_H }}
-      >
-        {videoUrl ? (
-          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            No video uploaded.
+    <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 lg:flex-row lg:items-start lg:justify-center lg:gap-8">
+      {/* Left: Video preview */}
+      <div className="flex flex-col items-center gap-4">
+        {totalDur > 0 && totalDur < duration && (
+          <div className="flex items-center gap-3 rounded-xl bg-primary/10 px-4 py-2 text-sm text-primary">
+            <span>Edited: {formatTime(totalDur)} (from {formatTime(duration)})</span>
           </div>
         )}
 
-        <AnimatePresence>
-          {stackedCaptions.map((item) => (
-            <PreviewCaptionBlock key={item.id} cap={item} displayY={item.displayY} currentTime={effectiveTime} />
-          ))}
-        </AnimatePresence>
-      </div>
+        {/* Phone frame */}
+        <div
+          className="relative overflow-hidden rounded-3xl border-2 border-border bg-black"
+          style={{ width: FRAME_W, height: FRAME_H }}
+          onClick={() => setSelectedCaptionId(null)}
+        >
+          {videoUrl ? (
+            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              No video uploaded.
+            </div>
+          )}
 
-      {/* Playback controls */}
-      <div className="flex w-full max-w-[270px] items-center gap-2">
-        <button onClick={restart} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
-          <SkipBack className="h-4 w-4" />
-        </button>
-        <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
-          {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={totalDur || 1}
-          step="0.01"
-          value={effectiveTime}
-          onChange={handleSliderChange}
-          className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-        />
-      </div>
-      <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
-        <span>{formatTime(effectiveTime)}</span>
-        <span>{formatTime(totalDur)}</span>
-      </div>
-
-      {/* Segment indicators */}
-      {segments.length > 1 && (
-        <div className="flex w-full max-w-[270px] items-center gap-1">
-          <span className="text-[10px] text-muted-foreground">{segments.length} segments</span>
-          <div className="flex flex-1 gap-0.5">
-            {segments.map((seg, i) => {
-              const pct = ((seg.end - seg.start) / totalDur) * 100;
-              return (
-                <div
-                  key={i}
-                  className="h-1 rounded-full bg-primary/60"
-                  style={{ width: `${pct}%` }}
-                />
-              );
-            })}
-          </div>
+          <AnimatePresence>
+            {stackedCaptions.map((item) => (
+              <PreviewCaptionBlock
+                key={item.id}
+                cap={item}
+                displayY={item.displayY}
+                currentTime={effectiveTime}
+                isSelected={selectedCaptionId === item.id}
+                onSelect={() => setSelectedCaptionId(item.id)}
+              />
+            ))}
+          </AnimatePresence>
         </div>
-      )}
 
-      {/* Navigation */}
-      <div className="flex w-full max-w-[270px] justify-between pt-2">
+        {/* Playback controls */}
+        <div className="flex w-full max-w-[270px] items-center gap-2">
+          <button onClick={restart} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+            <SkipBack className="h-4 w-4" />
+          </button>
+          <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
+            {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
+          </button>
+          <input
+            type="range" min={0} max={totalDur || 1} step="0.01" value={effectiveTime}
+            onChange={handleSliderChange}
+            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+          />
+        </div>
+        <div className="flex w-full max-w-[270px] justify-between text-xs text-muted-foreground">
+          <span>{formatTime(effectiveTime)}</span>
+          <span>{formatTime(totalDur)}</span>
+        </div>
+
+        {segments.length > 1 && (
+          <div className="flex w-full max-w-[270px] items-center gap-1">
+            <span className="text-[10px] text-muted-foreground">{segments.length} segments</span>
+            <div className="flex flex-1 gap-0.5">
+              {segments.map((seg, i) => {
+                const pct = ((seg.end - seg.start) / totalDur) * 100;
+                return <div key={i} className="h-1 rounded-full bg-primary/60" style={{ width: `${pct}%` }} />;
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        <div className="flex w-full max-w-[270px] justify-between pt-2">
+          <button
+            onClick={() => setCurrentStep(3)}
+            className="rounded-xl bg-secondary px-5 py-3 font-display text-sm uppercase tracking-wider text-foreground transition-all hover:bg-secondary/70"
+          >
+            ← Captions
+          </button>
+          <button
+            onClick={() => setCurrentStep(5)}
+            className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
+          >
+            Export →
+          </button>
+        </div>
+      </div>
+
+      {/* Right: Caption editor panel */}
+      <div className="w-full max-w-[320px] space-y-3">
+        {/* Caption list toggle */}
         <button
-          onClick={() => setCurrentStep(3)}
-          className="rounded-xl bg-secondary px-5 py-3 font-display text-sm uppercase tracking-wider text-foreground transition-all hover:bg-secondary/70"
+          onClick={() => setShowCaptionList(!showCaptionList)}
+          className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-secondary/50"
         >
-          ← Captions
+          <span className="flex items-center gap-2">
+            <Pencil className="h-4 w-4 text-primary" />
+            All Captions ({captions.length})
+          </span>
+          {showCaptionList ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
-        <button
-          onClick={() => setCurrentStep(5)}
-          className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
-        >
-          Export →
-        </button>
+
+        {showCaptionList && (
+          <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-border bg-card p-3">
+            {captions.map((cap, i) => (
+              <button
+                key={cap.id}
+                onClick={() => {
+                  setSelectedCaptionId(cap.id);
+                  // Seek to caption start
+                  const realT = effectiveToReal(cap.start + CAPTION_DELAY, segments);
+                  const segIdx = findSegmentIndex(realT, segments);
+                  if (segIdx >= 0) segIndexRef.current = segIdx;
+                  setEffectiveTime(cap.start + CAPTION_DELAY);
+                  if (videoRef.current) videoRef.current.currentTime = realT;
+                }}
+                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                  selectedCaptionId === cap.id
+                    ? "bg-primary/15 text-foreground"
+                    : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+                }`}
+              >
+                <span className="text-[10px] font-bold text-primary">{i + 1}</span>
+                <span className="truncate flex-1">{cap.text}</span>
+                <span className="text-[10px]">{cap.start.toFixed(1)}s</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Editor for selected caption */}
+        {selectedCaption ? (
+          <PreviewCaptionEditor
+            caption={selectedCaption}
+            onClose={() => setSelectedCaptionId(null)}
+          />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center text-sm text-muted-foreground">
+            Click a caption on the video or select from the list above to edit it
+          </div>
+        )}
       </div>
     </div>
   );
