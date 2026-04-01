@@ -36,7 +36,7 @@ export function Step3Captions() {
   const { captions, addCaption, updateCaption, removeCaption, setCurrentStep, videoUrl, trimStart, trimEnd, videoSegments } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [defaultDuration, setDefaultDuration] = useState(1.2);
+  const [defaultDuration, setDefaultDuration] = useState(0.8);
   const [defaultSize, setDefaultSize] = useState(20);
 
   const applyDefaultDuration = () => {
