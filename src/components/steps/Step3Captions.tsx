@@ -3,6 +3,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import { Plus, Trash2, Link, Unlink, Film } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
+import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 
 const MAX_CHARS = 20;
 
