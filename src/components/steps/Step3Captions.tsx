@@ -164,6 +164,55 @@ export function Step3Captions() {
       {/* Hidden video for duration */}
       {videoUrl && <video ref={videoRef} src={videoUrl} className="hidden" preload="metadata" />}
 
+      {/* Defaults bar */}
+      <div className="col-span-full rounded-2xl border border-border bg-card p-4">
+        <h3 className="mb-3 font-display text-sm tracking-wide text-foreground">Default Settings for All Captions</h3>
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[140px]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Duration ({defaultDuration.toFixed(1)}s)
+            </label>
+            <input
+              type="range"
+              min={0.3}
+              max={4}
+              step={0.1}
+              value={defaultDuration}
+              onChange={(e) => setDefaultDuration(parseFloat(e.target.value))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+            />
+          </div>
+          <button
+            onClick={applyDefaultDuration}
+            disabled={captions.length === 0}
+            className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
+          >
+            Apply Duration
+          </button>
+          <div className="flex-1 min-w-[140px]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Size ({defaultSize}px)
+            </label>
+            <input
+              type="range"
+              min={10}
+              max={36}
+              step={1}
+              value={defaultSize}
+              onChange={(e) => setDefaultSize(parseInt(e.target.value))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+            />
+          </div>
+          <button
+            onClick={applyDefaultSize}
+            disabled={captions.length === 0}
+            className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
+          >
+            Apply Size
+          </button>
+        </div>
+      </div>
+
       {/* Left: Quick Split */}
       <div className="rounded-2xl border border-border bg-card p-6">
         <h3 className="mb-4 font-display text-lg tracking-wide text-foreground">Quick Split</h3>
