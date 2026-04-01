@@ -36,6 +36,16 @@ export function Step3Captions() {
   const { captions, addCaption, updateCaption, removeCaption, setCurrentStep, videoUrl, trimStart, trimEnd, videoSegments } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [defaultDuration, setDefaultDuration] = useState(1.2);
+  const [defaultSize, setDefaultSize] = useState(20);
+
+  const applyDefaultDuration = () => {
+    captions.forEach((cap) => updateCaption(cap.id, { wordDuration: defaultDuration }));
+  };
+
+  const applyDefaultSize = () => {
+    captions.forEach((cap) => updateCaption(cap.id, { fontSize: defaultSize }));
+  };
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoDuration, setVideoDuration] = useState(0);
