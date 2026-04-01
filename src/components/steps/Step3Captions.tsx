@@ -131,9 +131,30 @@ export function Step3Captions() {
     const selected = captions.filter((c) => selectedIds.has(c.id));
     const earliestStart = Math.min(...selected.map((c) => c.start));
     const latestEnd = Math.max(...selected.map((c) => c.end));
+
+    // Calculate time saved by collapsing selected captions into one slot
+    const totalSelectedDuration = selected.reduce((sum, c) => sum + (c.end - c.start), 0);
+    const gaps = selected
+      .sort((a, b) => a.start - b.start)
+      .reduce((sum, c, i, arr) => (i > 0 ? sum + Math.max(0, c.start - arr[i - 1].end) : 0), 0);
+    const groupDuration = latestEnd - earliestStart;
+    const timeSaved = totalSelectedDuration + gaps - groupDuration;
+
+    // Apply group to selected captions
     for (const cap of selected) {
       updateCaption(cap.id, { groupId, start: earliestStart, end: latestEnd });
     }
+
+    // Shift all captions that come after the group earlier by the time saved
+    if (timeSaved > 0) {
+      const nonSelected = captions.filter((c) => !selectedIds.has(c.id));
+      for (const cap of nonSelected) {
+        if (cap.start >= latestEnd) {
+          updateCaption(cap.id, { start: cap.start - timeSaved, end: cap.end - timeSaved });
+        }
+      }
+    }
+
     setSelectedIds(new Set());
   };
 
