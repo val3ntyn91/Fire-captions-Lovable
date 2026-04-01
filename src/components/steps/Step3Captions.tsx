@@ -3,6 +3,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import { Plus, Trash2, Link, Unlink, Film } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
+import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 
 const MAX_CHARS = 20;
 
@@ -32,7 +33,7 @@ function randomFrom<T>(arr: T[]): T {
 const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
 
 export function Step3Captions() {
-  const { captions, addCaption, updateCaption, removeCaption, setCurrentStep, videoUrl, trimStart, trimEnd } = useCaptionStore();
+  const { captions, addCaption, updateCaption, removeCaption, setCurrentStep, videoUrl, trimStart, trimEnd, videoSegments } = useCaptionStore();
   const [bulkText, setBulkText] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -47,10 +48,9 @@ export function Step3Captions() {
     return () => v.removeEventListener("loadedmetadata", onLoaded);
   }, [videoUrl]);
 
-  // Effective duration based on trim
-  const effectiveStart = trimStart;
-  const effectiveEnd = trimEnd ?? videoDuration;
-  const effectiveDuration = Math.max(0, effectiveEnd - effectiveStart);
+  // Use segment-utils to calculate true effective duration (respects splits + deletes + trim)
+  const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, videoDuration);
+  const effectiveDuration = totalEffectiveDuration(segments);
 
   const randomCap = () => ({
     style: randomFrom(AUTO_STYLES),
