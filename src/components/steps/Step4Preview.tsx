@@ -243,7 +243,7 @@ function PreviewCaptionBlock({
 }
 
 export function Step4Preview() {
-  const { captions, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
