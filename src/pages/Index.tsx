@@ -1,9 +1,7 @@
 import { useCaptionStore } from "@/lib/caption-context";
 import { Navbar } from "@/components/layout/Navbar";
 import { Stepper } from "@/components/layout/Stepper";
-import { Step1Upload } from "@/components/steps/Step1Upload";
-import { Step2VideoEdit } from "@/components/steps/Step2VideoEdit";
-import { Step3Captions } from "@/components/steps/Step3Captions";
+import { Step1Combined } from "@/components/steps/Step1Combined";
 import { Step4Preview } from "@/components/steps/Step4Preview";
 import { Step5Export } from "@/components/steps/Step5Export";
 
@@ -25,11 +23,9 @@ export default function Home() {
           </p>
         </div>
 
-        {currentStep === 1 && <Step1Upload />}
-        {currentStep === 2 && <Step2VideoEdit />}
-        {currentStep === 3 && <Step3Captions />}
-        {currentStep === 4 && <Step4Preview />}
-        {currentStep === 5 && <Step5Export />}
+        {currentStep === 1 && <Step1Combined />}
+        {currentStep === 2 && <Step4Preview />}
+        {currentStep === 3 && <Step5Export />}
       </div>
     </div>
   );
