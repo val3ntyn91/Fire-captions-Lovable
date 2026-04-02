@@ -301,7 +301,7 @@ export function Step3Captions() {
           </p>
         )}
 
-        <div className="max-h-64 space-y-2 overflow-y-auto">
+        <div className="max-h-[480px] space-y-3 overflow-y-auto pr-1">
           {captions.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">
               No captions yet. Use Quick Split or add manually.
@@ -313,38 +313,88 @@ export function Step3Captions() {
             return (
               <div
                 key={cap.id}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                className={`rounded-xl border p-3 transition-colors ${
                   isSelected
-                    ? "border-primary bg-primary/10"
+                    ? "border-primary bg-primary/5"
                     : "border-border bg-background"
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => toggleSelect(cap.id)}
-                  className="h-3.5 w-3.5 accent-primary"
-                />
-                {groupColor && (
-                  <span
-                    className="h-2.5 w-2.5 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: groupColor }}
-                    title={`Group ${cap.groupId}`}
+                {/* Row 1: checkbox, index, text, time, delete */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(cap.id)}
+                    className="h-3.5 w-3.5 accent-primary"
                   />
-                )}
-                <span className="text-xs font-bold text-primary">{idx + 1}</span>
-                <input
-                  value={cap.text}
-                  onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
-                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none"
-                />
-                <span className="text-xs text-muted-foreground">{cap.start.toFixed(1)}s</span>
-                <button
-                  onClick={() => removeCaption(cap.id)}
-                  className="text-muted-foreground transition-colors hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                  {groupColor && (
+                    <span
+                      className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: groupColor }}
+                      title={`Group ${cap.groupId}`}
+                    />
+                  )}
+                  <span className="text-[10px] font-bold text-primary">{idx + 1}</span>
+                  <input
+                    value={cap.text}
+                    onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
+                    className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none"
+                  />
+                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cap.start.toFixed(1)}–{cap.end.toFixed(1)}s</span>
+                  <button
+                    onClick={() => removeCaption(cap.id)}
+                    className="text-muted-foreground transition-colors hover:text-destructive"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Row 2: Style pills */}
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {AUTO_STYLES.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => updateCaption(cap.id, { style: s })}
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
+                        cap.style === s
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary/60 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s/g, "")}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Row 3: Colors + size */}
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-[9px] font-bold uppercase text-muted-foreground">Color</span>
+                  <div className="flex gap-0.5">
+                    {ALL_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => updateCaption(cap.id, { color: c })}
+                        className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
+                          cap.color === c ? "border-foreground scale-110" : "border-transparent"
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                  <span className="ml-1 text-[9px] font-bold uppercase text-muted-foreground">Hi</span>
+                  <div className="flex gap-0.5">
+                    {ALL_COLORS.slice(0, 6).map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => updateCaption(cap.id, { highlightColor: c })}
+                        className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
+                          cap.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })}
