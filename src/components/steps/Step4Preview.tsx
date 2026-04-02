@@ -403,13 +403,13 @@ export function Step4Preview() {
         {/* Navigation */}
         <div className="flex w-full max-w-[270px] justify-between pt-2">
           <button
-            onClick={() => setCurrentStep(3)}
+            onClick={() => setCurrentStep(1)}
             className="rounded-xl bg-secondary px-5 py-3 font-display text-sm uppercase tracking-wider text-foreground transition-all hover:bg-secondary/70"
           >
-            ← Captions
+            ← Edit
           </button>
           <button
-            onClick={() => setCurrentStep(5)}
+            onClick={() => setCurrentStep(3)}
             className="rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40"
           >
             Export →
