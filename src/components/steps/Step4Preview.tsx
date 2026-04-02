@@ -251,7 +251,6 @@ export function Step4Preview() {
   const [duration, setDuration] = useState(0);
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
-  const [showCaptionList, setShowCaptionList] = useState(false);
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const totalDur = totalEffectiveDuration(segments);
