@@ -11,7 +11,19 @@ import {
   findSegmentIndex,
   type PlayableSegment,
 } from "@/lib/segment-utils";
-import { PreviewCaptionEditor } from "./PreviewCaptionEditor";
+
+const ALL_STYLE_OPTIONS: StylePreset[] = [
+  "bold-pop", "typewriter", "slide-in", "zoom-pulse",
+  "energetic-flicker", "karaoke", "shake", "clean-modern",
+  "bounce-drop", "glitch", "wave", "neon-glow",
+  "spin-in", "elastic", "fade-scale", "stomp",
+];
+
+const ALL_COLORS = [
+  "#FFE033", "#FF6B35", "#00E5FF", "#FF3366", "#7FFF00",
+  "#FFFFFF", "#A855F7", "#F97316", "#EF4444", "#3B82F6",
+  "#FACC15", "#14B8A6",
+];
 
 const FRAME_W = 270;
 const FRAME_H = 480;
