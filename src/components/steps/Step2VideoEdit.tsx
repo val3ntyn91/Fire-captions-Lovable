@@ -104,7 +104,7 @@ export function Step2VideoEdit() {
         style={{ width: FRAME_W, height: FRAME_H }}
       >
         {videoUrl ? (
-          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             No video uploaded.
