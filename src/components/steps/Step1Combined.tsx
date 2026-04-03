@@ -388,7 +388,10 @@ export function Step1Combined() {
                 return (
                   <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
                     <div className="flex items-center gap-2">
-                      <input type="checkbox" checked={isSelected} onChange={() => toggleSelect(cap.id)} className="h-3 w-3 accent-primary" />
+                      <button onClick={() => toggleSelect(cap.id)}
+                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground scale-110 shadow-md shadow-primary/30" : "border-muted-foreground/40 bg-background text-transparent hover:border-primary/60 hover:bg-primary/10"}`}>
+                        ✓
+                      </button>
                       {groupColor && <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: groupColor }} />}
                       <span className="text-[10px] font-bold text-primary">{idx + 1}</span>
                       <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
