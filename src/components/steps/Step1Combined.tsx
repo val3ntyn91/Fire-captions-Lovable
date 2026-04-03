@@ -394,6 +394,9 @@ export function Step1Combined() {
                       <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
                         className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none" />
                       <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cap.start.toFixed(1)}–{cap.end.toFixed(1)}s</span>
+                      <button onClick={() => randomizeOne(cap.id)} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" title="Randomize style">
+                        <Dices className="h-3.5 w-3.5" />
+                      </button>
                       <button onClick={() => removeCaption(cap.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-0.5">
