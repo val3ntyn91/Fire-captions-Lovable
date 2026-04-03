@@ -236,7 +236,7 @@ export function Step1Combined() {
         <div className="flex flex-col items-center gap-4">
           {/* Phone frame */}
           <div className="relative overflow-hidden rounded-3xl border-2 border-border bg-black" style={{ width: FRAME_W, height: FRAME_H }}>
-            <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline />
+            <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline muted={isMuted} />
           </div>
 
           {/* Playback controls */}
