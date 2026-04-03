@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw } from "lucide-react";
+import { Play, Pause, SkipBack, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion } from "framer-motion";
 import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
