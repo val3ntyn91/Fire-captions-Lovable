@@ -245,6 +245,9 @@ export function Step1Combined() {
             <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
               {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
             </button>
+            <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
             <div className="relative flex-1">
               {duration > 0 && (
                 <div className="absolute inset-0 flex items-center pointer-events-none">
