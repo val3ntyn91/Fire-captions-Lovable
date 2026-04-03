@@ -4,7 +4,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import {
   UploadCloud, Film, X, Play, Pause, SkipBack, Scissors,
   ArrowLeftToLine, ArrowRightToLine, RotateCcw,
-  Plus, Trash2, Link, Unlink, Shuffle, Dices,
+  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
@@ -55,6 +55,7 @@ export function Step1Combined() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
 
   // --- Caption state ---
   const [bulkText, setBulkText] = useState("");
@@ -236,7 +237,7 @@ export function Step1Combined() {
         <div className="flex flex-col items-center gap-4">
           {/* Phone frame */}
           <div className="relative overflow-hidden rounded-3xl border-2 border-border bg-black" style={{ width: FRAME_W, height: FRAME_H }}>
-            <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline />
+            <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline muted={isMuted} />
           </div>
 
           {/* Playback controls */}
@@ -244,6 +245,9 @@ export function Step1Combined() {
             <button onClick={restart} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70"><SkipBack className="h-4 w-4" /></button>
             <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
               {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
+            </button>
+            <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
             <div className="relative flex-1">
               {duration > 0 && (

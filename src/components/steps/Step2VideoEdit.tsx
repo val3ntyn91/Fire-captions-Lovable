@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw } from "lucide-react";
+import { Play, Pause, SkipBack, Scissors, ArrowLeftToLine, ArrowRightToLine, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion } from "framer-motion";
 import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
@@ -26,6 +26,7 @@ export function Step2VideoEdit() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -104,7 +105,7 @@ export function Step2VideoEdit() {
         style={{ width: FRAME_W, height: FRAME_H }}
       >
         {videoUrl ? (
-          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+          <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             No video uploaded.
@@ -119,6 +120,9 @@ export function Step2VideoEdit() {
         </button>
         <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
           {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
+        </button>
+        <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+          {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>
         <div className="relative flex-1">
           {duration > 0 && (

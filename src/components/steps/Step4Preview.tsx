@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Trash2 } from "lucide-react";
+import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -249,6 +249,7 @@ export function Step4Preview() {
   const [effectiveTime, setEffectiveTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
 
@@ -348,7 +349,7 @@ export function Step4Preview() {
           onClick={() => setSelectedCaptionId(null)}
         >
           {videoUrl ? (
-            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No video uploaded.
@@ -376,6 +377,9 @@ export function Step4Preview() {
           </button>
           <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
             {isPlaying ? <Pause className="h-4 w-4 text-primary-foreground" /> : <Play className="h-4 w-4 text-primary-foreground" />}
+          </button>
+          <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
+            {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
           <input
             type="range" min={0} max={totalDur || 1} step="0.01" value={effectiveTime}
