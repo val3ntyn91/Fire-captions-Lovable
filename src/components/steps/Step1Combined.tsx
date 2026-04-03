@@ -55,6 +55,7 @@ export function Step1Combined() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
 
   // --- Caption state ---
   const [bulkText, setBulkText] = useState("");

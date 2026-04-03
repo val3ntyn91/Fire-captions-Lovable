@@ -26,6 +26,7 @@ export function Step2VideoEdit() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
 
   useEffect(() => {
     const v = videoRef.current;

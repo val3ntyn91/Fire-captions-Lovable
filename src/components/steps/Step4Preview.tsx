@@ -249,6 +249,7 @@ export function Step4Preview() {
   const [effectiveTime, setEffectiveTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
 
