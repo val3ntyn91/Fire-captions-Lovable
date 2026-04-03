@@ -4,7 +4,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import {
   UploadCloud, Film, X, Play, Pause, SkipBack, Scissors,
   ArrowLeftToLine, ArrowRightToLine, RotateCcw,
-  Plus, Trash2, Link, Unlink,
+  Plus, Trash2, Link, Unlink, Shuffle, Dices,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
@@ -122,6 +122,14 @@ export function Step1Combined() {
     color: randomFrom(ALL_COLORS), highlightColor: randomFrom(ALL_COLORS),
     fontSize: 20, outline: true, posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null,
   });
+
+  const randomizeOne = (id: string) => {
+    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS), color: randomFrom(ALL_COLORS), highlightColor: randomFrom(ALL_COLORS) });
+  };
+
+  const randomizeAll = () => {
+    captions.forEach((c) => randomizeOne(c.id));
+  };
 
   const splitToLines = (text: string): string[] => {
     const words = text.trim().split(/\s+/).filter(Boolean);
@@ -338,27 +346,38 @@ export function Step1Combined() {
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">Captions ({captions.length})</h3>
-              <div className="flex items-center gap-1.5">
-                {selectedIds.size >= 2 && (
-                  <button onClick={handleGroup} className="flex items-center gap-1 rounded-lg bg-primary/20 px-2 py-1 text-[10px] font-bold text-primary hover:bg-primary/30">
-                    <Link className="h-3 w-3" /> Group
-                  </button>
-                )}
-                {anySelectedHasGroup && selectedIds.size > 0 && (
-                  <button onClick={handleUngroup} className="flex items-center gap-1 rounded-lg bg-destructive/20 px-2 py-1 text-[10px] font-bold text-destructive hover:bg-destructive/30">
-                    <Unlink className="h-3 w-3" /> Ungroup
-                  </button>
-                )}
-                <button onClick={handleAddNew} className="flex items-center gap-1 rounded-lg bg-secondary px-2.5 py-1.5 text-[10px] font-bold text-foreground hover:bg-secondary/70">
-                  <Plus className="h-3.5 w-3.5" /> Add
+              <div className="flex items-center gap-2">
+                <button onClick={randomizeAll} disabled={!captions.length}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-primary/40 disabled:opacity-40 disabled:hover:translate-y-0">
+                  <Shuffle className="h-4 w-4" /> Randomize All
+                </button>
+                <button onClick={handleAddNew} className="flex items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-foreground hover:bg-secondary/70">
+                  <Plus className="h-4 w-4" /> Add
                 </button>
               </div>
             </div>
 
+            {/* Group / Ungroup toolbar */}
             {selectedIds.size > 0 && (
-              <p className="mb-2 text-[10px] text-muted-foreground">
-                {selectedIds.size} selected — {selectedIds.size >= 2 ? "click Group to stack" : "select 1 more to group"}
-              </p>
+              <div className="mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2">
+                <span className="text-xs font-semibold text-primary">{selectedIds.size} selected</span>
+                <span className="text-xs text-muted-foreground">—</span>
+                {selectedIds.size >= 2 && (
+                  <button onClick={handleGroup}
+                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-accent px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-primary/40">
+                    <Link className="h-4 w-4" /> Group Selected
+                  </button>
+                )}
+                {anySelectedHasGroup && (
+                  <button onClick={handleUngroup}
+                    className="flex items-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm font-bold text-destructive transition-all hover:bg-destructive/20">
+                    <Unlink className="h-4 w-4" /> Ungroup
+                  </button>
+                )}
+                {selectedIds.size < 2 && !anySelectedHasGroup && (
+                  <span className="text-xs text-muted-foreground">select 1 more to group</span>
+                )}
+              </div>
             )}
 
             <div className="max-h-[400px] space-y-2 overflow-y-auto pr-1">
@@ -375,6 +394,9 @@ export function Step1Combined() {
                       <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
                         className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none" />
                       <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cap.start.toFixed(1)}–{cap.end.toFixed(1)}s</span>
+                      <button onClick={() => randomizeOne(cap.id)} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" title="Randomize style">
+                        <Dices className="h-3.5 w-3.5" />
+                      </button>
                       <button onClick={() => removeCaption(cap.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-0.5">
