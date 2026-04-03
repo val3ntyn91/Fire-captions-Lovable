@@ -348,7 +348,7 @@ export function Step4Preview() {
           onClick={() => setSelectedCaptionId(null)}
         >
           {videoUrl ? (
-            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline />
+            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No video uploaded.
