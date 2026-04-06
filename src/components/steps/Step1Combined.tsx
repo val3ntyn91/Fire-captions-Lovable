@@ -4,7 +4,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import {
   UploadCloud, Film, X, Play, Pause, SkipBack, Scissors,
   ArrowLeftToLine, ArrowRightToLine, RotateCcw,
-  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX,
+  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX, Undo2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
