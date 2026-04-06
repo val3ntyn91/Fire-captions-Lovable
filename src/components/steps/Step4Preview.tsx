@@ -175,7 +175,9 @@ function PreviewCaptionBlock({
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
   onDragEnd: (id: string, posX: number, posY: number) => void;
-}) {
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
 
@@ -217,15 +219,8 @@ function PreviewCaptionBlock({
 
   const motionProps = getMotionProps(cap.style);
 
-  // Use caption's stored position, falling back to center/displayY
   const usePosX = cap.posX ?? 50;
   const usePosY = cap.posY ?? displayY;
-
-  const handleDrag = (_: any, info: { point: { x: number; y: number } }) => {
-    // We need the parent container to calculate percentages
-  };
-
-  const containerRef = useRef<HTMLDivElement>(null);
 
   return (
     <motion.div
