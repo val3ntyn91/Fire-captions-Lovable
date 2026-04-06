@@ -96,7 +96,7 @@ function getActiveCaptions(
   effectiveTime: number
 ): Array<CaptionSegment & { displayY: number }> {
   const BASE_Y = 75;
-  const GAP = 6;
+  const GAP = 10;
   const t = effectiveTime - CAPTION_DELAY;
   if (t < 0) return [];
 
@@ -130,8 +130,8 @@ function getActiveCaptions(
   for (const cap of ungrouped) result.push({ ...cap, displayY: BASE_Y });
   for (const [, group] of grouped) {
     group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
-    const totalHeight = group.length * GAP;
-    const startY = BASE_Y - totalHeight / 2 + GAP / 2;
+    const totalHeight = (group.length - 1) * GAP;
+    const startY = BASE_Y - totalHeight / 2;
     group.forEach((cap, i) => result.push({ ...cap, displayY: startY + i * GAP }));
   }
   return result;
