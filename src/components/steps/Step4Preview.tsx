@@ -171,10 +171,13 @@ function getMotionProps(style: string) {
 }
 
 function PreviewCaptionBlock({
-  cap, displayY, currentTime, isSelected, onSelect,
+  cap, displayY, currentTime, isSelected, onSelect, onDragEnd,
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
+  onDragEnd: (id: string, posX: number, posY: number) => void;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
 
@@ -216,14 +219,34 @@ function PreviewCaptionBlock({
 
   const motionProps = getMotionProps(cap.style);
 
+  const usePosX = cap.posX ?? 50;
+  const usePosY = cap.posY ?? displayY;
+
   return (
-    <div
-      onClick={(e) => { e.stopPropagation(); onSelect(); }}
-      style={{
-        position: "absolute", left: "50%", top: `${displayY}%`,
-        transform: "translateX(-50%) translateY(-50%)", zIndex: 10,
-        display: "flex", justifyContent: "center", cursor: "pointer",
+    <motion.div
+      ref={containerRef}
+      drag={isSelected}
+      dragMomentum={false}
+      dragElastic={0}
+      onDragEnd={(_, info) => {
+        const parent = containerRef.current?.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        const el = containerRef.current!;
+        const elRect = el.getBoundingClientRect();
+        const centerX = elRect.left + elRect.width / 2 - rect.left;
+        const centerY = elRect.top + elRect.height / 2 - rect.top;
+        const newPosX = clamp((centerX / rect.width) * 100, 5, 95);
+        const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
+        onDragEnd(cap.id, newPosX, newPosY);
       }}
+      onClick={(e: React.MouseEvent) => { e.stopPropagation(); onSelect(); }}
+      style={{
+        position: "absolute", left: `${usePosX}%`, top: `${usePosY}%`,
+        transform: "translateX(-50%) translateY(-50%)", zIndex: isSelected ? 20 : 10,
+        display: "flex", justifyContent: "center", cursor: isSelected ? "grab" : "pointer",
+      }}
+      whileDrag={{ cursor: "grabbing" }}
     >
       <motion.div key={`${cap.id}-${chunkIdx}`} {...motionProps}>
         <span
@@ -238,7 +261,12 @@ function PreviewCaptionBlock({
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
       </motion.div>
-    </div>
+      {isSelected && (
+        <div className="absolute -top-5 left-1/2 -translate-x-1/2 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold text-primary-foreground whitespace-nowrap">
+          Drag to move
+        </div>
+      )}
+    </motion.div>
   );
 }
 
@@ -365,6 +393,7 @@ export function Step4Preview() {
                 currentTime={effectiveTime}
                 isSelected={selectedCaptionId === item.id}
                 onSelect={() => setSelectedCaptionId(item.id)}
+                onDragEnd={(id, posX, posY) => updateCaption(id, { posX, posY })}
               />
             ))}
           </AnimatePresence>
