@@ -410,6 +410,9 @@ export function Step4Preview() {
           <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
             {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
+          <button onClick={undo} disabled={!canUndo} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70 disabled:opacity-40" title="Undo">
+            <Undo2 className="h-4 w-4" />
+          </button>
           <input
             type="range" min={0} max={totalDur || 1} step="0.01" value={effectiveTime}
             onChange={handleSliderChange}
