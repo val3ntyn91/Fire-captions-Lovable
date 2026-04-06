@@ -4,7 +4,7 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import {
   UploadCloud, Film, X, Play, Pause, SkipBack, Scissors,
   ArrowLeftToLine, ArrowRightToLine, RotateCcw,
-  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX,
+  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX, Undo2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
@@ -47,6 +47,7 @@ export function Step1Combined() {
     captions, addCaption, updateCaption, removeCaption,
     trimStart, setTrimStart, trimEnd, setTrimEnd,
     videoSegments, addVideoSegment, setVideoSegments,
+    undo, canUndo,
   } = useCaptionStore();
 
   // --- Video player state ---
@@ -351,6 +352,10 @@ export function Step1Combined() {
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">Captions ({captions.length})</h3>
               <div className="flex items-center gap-2">
+                <button onClick={undo} disabled={!canUndo}
+                  className="flex items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-foreground hover:bg-secondary/70 disabled:opacity-40">
+                  <Undo2 className="h-4 w-4" /> Undo
+                </button>
                 <button onClick={randomizeAll} disabled={!captions.length}
                   className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-primary/40 disabled:opacity-40 disabled:hover:translate-y-0">
                   <Shuffle className="h-4 w-4" /> Randomize All

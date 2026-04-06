@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -271,7 +271,7 @@ function PreviewCaptionBlock({
 }
 
 export function Step4Preview() {
-  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
@@ -409,6 +409,9 @@ export function Step4Preview() {
           </button>
           <button onClick={() => setIsMuted(!isMuted)} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70">
             {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+          <button onClick={undo} disabled={!canUndo} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70 disabled:opacity-40" title="Undo">
+            <Undo2 className="h-4 w-4" />
           </button>
           <input
             type="range" min={0} max={totalDur || 1} step="0.01" value={effectiveTime}
