@@ -175,7 +175,7 @@ function PreviewCaptionBlock({
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
   onDragEnd: (id: string, posX: number, posY: number) => void;
-) {
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   
   const chunks = getChunks(cap.text);
