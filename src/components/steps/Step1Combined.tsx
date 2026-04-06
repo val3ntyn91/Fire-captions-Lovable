@@ -47,6 +47,7 @@ export function Step1Combined() {
     captions, addCaption, updateCaption, removeCaption,
     trimStart, setTrimStart, trimEnd, setTrimEnd,
     videoSegments, addVideoSegment, setVideoSegments,
+    undo, canUndo,
   } = useCaptionStore();
 
   // --- Video player state ---
