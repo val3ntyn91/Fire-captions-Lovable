@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useRef, useCallback, ReactNode } from "react";
 
 export type StylePreset =
   | "karaoke"
@@ -79,34 +79,53 @@ interface CaptionContextType {
   removeVideoSegment: (id: string) => void;
   selectVideoSegment: (id: string | null) => void;
   deleteSelectedSegments: () => void;
+  undo: () => void;
+  canUndo: boolean;
 }
 
 const CaptionContext = createContext<CaptionContextType | undefined>(undefined);
 
+const MAX_UNDO = 50;
+
 export function CaptionProvider({ children }: { children: ReactNode }) {
   const [currentStep, setCurrentStep] = useState(1);
-  const [captions, setCaptions] = useState<CaptionSegment[]>([]);
+  const [captions, setCaptionsRaw] = useState<CaptionSegment[]>([]);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState<number | null>(null);
   const [videoSegments, setVideoSegments] = useState<VideoSegment[]>([]);
+  const undoStack = useRef<CaptionSegment[][]>([]);
 
   const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
 
-  const addCaption = (caption: Omit<CaptionSegment, "id">) => {
+  const pushUndo = useCallback((prev: CaptionSegment[]) => {
+    undoStack.current = [...undoStack.current.slice(-(MAX_UNDO - 1)), prev.map(c => ({ ...c }))];
+  }, []);
+
+  const setCaptions = useCallback((caps: CaptionSegment[]) => {
+    setCaptionsRaw(prev => { pushUndo(prev); return caps; });
+  }, [pushUndo]);
+
+  const undo = useCallback(() => {
+    if (undoStack.current.length === 0) return;
+    const prev = undoStack.current.pop()!;
+    setCaptionsRaw(prev);
+  }, []);
+
+  const canUndo = undoStack.current.length > 0;
+
+  const addCaption = useCallback((caption: Omit<CaptionSegment, "id">) => {
     const id = Math.random().toString(36).substr(2, 9);
-    setCaptions((prev) => [...prev, { ...caption, id }]);
-  };
+    setCaptionsRaw((prev) => { pushUndo(prev); return [...prev, { ...caption, id }]; });
+  }, [pushUndo]);
 
-  const updateCaption = (id: string, updates: Partial<CaptionSegment>) => {
-    setCaptions((prev) =>
-      prev.map((cap) => (cap.id === id ? { ...cap, ...updates } : cap))
-    );
-  };
+  const updateCaption = useCallback((id: string, updates: Partial<CaptionSegment>) => {
+    setCaptionsRaw((prev) => { pushUndo(prev); return prev.map((cap) => (cap.id === id ? { ...cap, ...updates } : cap)); });
+  }, [pushUndo]);
 
-  const removeCaption = (id: string) => {
-    setCaptions((prev) => prev.filter((cap) => cap.id !== id));
-  };
+  const removeCaption = useCallback((id: string) => {
+    setCaptionsRaw((prev) => { pushUndo(prev); return prev.filter((cap) => cap.id !== id); });
+  }, [pushUndo]);
 
   const addVideoSegment = (start: number, end: number) => {
     const id = Math.random().toString(36).substr(2, 9);
@@ -144,6 +163,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         videoSegments, setVideoSegments,
         addVideoSegment, updateVideoSegment, removeVideoSegment,
         selectVideoSegment, deleteSelectedSegments,
+        undo, canUndo,
       }}
     >
       {children}
