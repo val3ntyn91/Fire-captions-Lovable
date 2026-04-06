@@ -393,6 +393,7 @@ export function Step4Preview() {
                 currentTime={effectiveTime}
                 isSelected={selectedCaptionId === item.id}
                 onSelect={() => setSelectedCaptionId(item.id)}
+                onDragEnd={(id, posX, posY) => updateCaption(id, { posX, posY })}
               />
             ))}
           </AnimatePresence>
