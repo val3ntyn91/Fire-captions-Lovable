@@ -96,7 +96,7 @@ function getActiveCaptions(
   effectiveTime: number
 ): Array<CaptionSegment & { displayY: number }> {
   const BASE_Y = 75;
-  const GAP = 10;
+  const GAP = 5;
   const t = effectiveTime - CAPTION_DELAY;
   if (t < 0) return [];
 
