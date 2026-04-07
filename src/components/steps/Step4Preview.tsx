@@ -219,8 +219,9 @@ function PreviewCaptionBlock({
 
   const motionProps = getMotionProps(cap.style);
 
+  const isGrouped = !!cap.groupId;
   const usePosX = cap.posX ?? 50;
-  const usePosY = cap.posY ?? displayY;
+  const usePosY = isGrouped ? displayY : (cap.posY ?? displayY);
 
   return (
     <motion.div
