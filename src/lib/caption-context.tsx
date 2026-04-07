@@ -48,6 +48,7 @@ export interface CaptionSegment {
   posY: number;
   wordDuration: number | null;
   groupId: string | null;
+  capitalize: boolean;
 }
 
 export interface VideoSegment {

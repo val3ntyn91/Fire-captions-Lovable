@@ -73,6 +73,7 @@ export function Step3Captions() {
     posY: 75,
     wordDuration: 1.2,
     groupId: null as string | null,
+    capitalize: false,
   });
 
   const splitToLines = (text: string): string[] => {

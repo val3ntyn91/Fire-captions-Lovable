@@ -287,8 +287,7 @@ function drawCaptionsOnFrame(
     else if (charCount > 8) fontSize = Math.max(10, Math.round(fontSize * 0.85));
 
     const fontName = FONT_CSS[cap.fontFamily ?? "russo-one"] ?? "'Russo One'";
-    const needsCaps = CAPS_FONTS.has(cap.fontFamily ?? "russo-one");
-    const textToRender = needsCaps ? displayText.toUpperCase() : displayText;
+    const textToRender = cap.capitalize ? displayText.toUpperCase() : displayText;
 
     if (!textToRender) continue;
 
