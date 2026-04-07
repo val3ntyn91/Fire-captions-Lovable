@@ -204,7 +204,7 @@ function PreviewCaptionBlock({
 
   const charCount = displayChunk.length;
   const scaledFontSize = charCount > 12 ? Math.max(8, Math.round(cap.fontSize * (12 / charCount))) : charCount > 8 ? Math.max(8, Math.round(cap.fontSize * 0.85)) : cap.fontSize;
-  const textTransform = fontInfo.caps ? ("uppercase" as const) : ("none" as const);
+  const textTransform = cap.capitalize ? ("uppercase" as const) : ("none" as const);
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
 
   const textShadow = isFlicker
