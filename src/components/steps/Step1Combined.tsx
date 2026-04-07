@@ -122,7 +122,7 @@ export function Step1Combined() {
   const randomCap = () => ({
     style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS),
     color: randomFrom(ALL_COLORS), highlightColor: randomFrom(ALL_COLORS),
-    fontSize: 20, outline: true, posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null,
+    fontSize: 20, outline: true, posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null, capitalize: false,
   });
 
   const randomizeOne = (id: string) => {

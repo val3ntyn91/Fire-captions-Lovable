@@ -1,5 +1,6 @@
 import { useCaptionStore, type CaptionSegment, type StylePreset, type FontChoice } from "@/lib/caption-context";
 import { X, ChevronDown, ChevronUp } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
 
 const ALL_STYLES: { value: StylePreset; label: string }[] = [
@@ -155,8 +156,15 @@ export function PreviewCaptionEditor({ caption, onClose }: Props) {
             </div>
           </div>
 
-          {/* Duration & Font Size */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Capitalize & Duration & Font Size */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="flex flex-col items-start gap-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Caps</label>
+              <Switch
+                checked={caption.capitalize}
+                onCheckedChange={(checked) => update({ capitalize: checked })}
+              />
+            </div>
             <div>
               <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 Duration ({(caption.wordDuration ?? 1.2).toFixed(1)}s)
