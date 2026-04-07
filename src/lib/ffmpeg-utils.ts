@@ -140,11 +140,12 @@ function getAnimTransform(style: StylePreset, elapsed: number, chunkDur: number)
       break;
     }
     case "glitch": {
-      animDur = 0.3;
+      animDur = 0.45;
       const p = Math.min(1, elapsed / animDur);
-      result.opacity = interpArray([0, 1, 0.7, 1, 0.8, 1], p);
-      result.x = interpArray([0, -4, 6, -2, 3, 0], p);
-      result.skewX = interpArray([0, -8, 5, -3, 0], p);
+      result.opacity = interpArray([0, 1, 0.5, 1, 0.6, 1, 0.85, 1], p);
+      result.x = interpArray([0, -12, 14, -8, 10, -5, 3, 0], p);
+      result.skewX = interpArray([0, -15, 12, -8, 5, 0], p);
+      result.y = interpArray([0, 4, -3, 2, 0], p);
       break;
     }
     case "wave": {
