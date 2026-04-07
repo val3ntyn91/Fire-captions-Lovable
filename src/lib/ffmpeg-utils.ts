@@ -336,22 +336,16 @@ function drawCaptionsOnFrame(
       ctx.shadowBlur = fontSize * 0.4;
       ctx.fillText(textToRender, 0, 0);
       ctx.shadowBlur = 0;
-    } else if (isGlitch && chunkElapsed < 0.45) {
-      const glitchIntensity = Math.max(0, 1 - chunkElapsed / 0.45);
-      const offset = Math.round(6 * glitchIntensity * scale);
+    } else if (isGlitch && chunkElapsed < 0.3) {
+      const glitchIntensity = Math.max(0, 1 - chunkElapsed / 0.3);
+      const offset = Math.round(4 * glitchIntensity * scale);
       
-      ctx.globalAlpha = anim.opacity * 0.8;
+      ctx.globalAlpha = anim.opacity * 0.7;
       ctx.fillStyle = "#ff0040";
-      ctx.fillText(textToRender, -offset, -offset * 0.6);
+      ctx.fillText(textToRender, -offset, -offset * 0.5);
       
       ctx.fillStyle = "#00ffff";
-      ctx.fillText(textToRender, offset, offset * 0.6);
-      
-      if (glitchIntensity > 0.4) {
-        ctx.globalAlpha = anim.opacity * 0.5;
-        ctx.fillStyle = "#ffff00";
-        ctx.fillText(textToRender, offset * 0.5, -offset);
-      }
+      ctx.fillText(textToRender, offset, offset * 0.5);
       
       ctx.globalAlpha = anim.opacity;
       ctx.strokeStyle = "#000000";
