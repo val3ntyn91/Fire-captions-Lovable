@@ -152,7 +152,7 @@ function getMotionProps(style: string) {
     case "bounce-drop":
       return { initial: { y: -60, opacity: 0 }, animate: { y: [-60, 8, -4, 2, 0], opacity: 1 }, exit: { y: 40, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "tween" as const, duration: 0.5 } };
     case "glitch":
-      return { initial: { opacity: 0, x: 0, skewX: 0 }, animate: { opacity: [0, 1, 0.5, 1, 0.6, 1, 0.85, 1], x: [0, -12, 14, -8, 10, -5, 3, 0], skewX: [0, -15, 12, -8, 5, 0] }, exit: { opacity: 0, transition: { duration: 0.05 } }, transition: { type: "tween" as const, duration: 0.45 } };
+      return { initial: { opacity: 0, x: -20 }, animate: { opacity: [0, 1, 0.4, 1], x: [-20, 8, -4, 0] }, exit: { opacity: 0, transition: { duration: 0.05 } }, transition: { type: "tween" as const, duration: 0.3 } };
     case "wave":
       return { initial: { y: 20, opacity: 0, rotate: -3 }, animate: { y: [20, -6, 3, -1, 0], opacity: 1, rotate: [-3, 2, -1, 0] }, exit: { y: -15, opacity: 0, transition: { duration: 0.1 } }, transition: { type: "tween" as const, duration: 0.5 } };
     case "neon-glow":
@@ -214,7 +214,7 @@ function PreviewCaptionBlock({
     : isNeon
     ? `0 0 7px ${wordColor}, 0 0 20px ${wordColor}, 0 0 40px ${wordColor}, 0 0 80px ${wordColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
     : isGlitch
-    ? `-5px -3px 0 #ff0040, 5px 3px 0 #00ffff, 3px -5px 0 #ffff00, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000`
+    ? `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
     : `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
 
   const motionProps = getMotionProps(cap.style);
