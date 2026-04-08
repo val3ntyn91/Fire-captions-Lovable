@@ -46,16 +46,11 @@ const ALL_COLORS = [
 
 type Section = "text" | "animation" | "font" | "colors" | "options" | null;
 
-interface Props {
-  caption: CaptionSegment;
-  onClose: () => void;
-}
-
-function SectionHeader({ label, section, openSection, setOpenSection }: { label: string; section: Section; openSection: Section; setOpenSection: (s: Section) => void }) {
+function SectionHeader({ label, section, openSection, toggle }: { label: string; section: Section; openSection: Section; toggle: (s: Section) => void }) {
   const isOpen = openSection === section;
   return (
     <button
-      onClick={() => setOpenSection(isOpen ? null : section)}
+      onClick={() => toggle(isOpen ? null : section)}
       className="flex w-full items-center justify-between py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
     >
       {label}
@@ -64,9 +59,14 @@ function SectionHeader({ label, section, openSection, setOpenSection }: { label:
   );
 }
 
+interface Props {
+  caption: CaptionSegment;
+  onClose: () => void;
+}
+
 export function PreviewCaptionEditor({ caption, onClose }: Props) {
   const { updateCaption } = useCaptionStore();
-  const [expanded, setExpanded] = useState(true);
+  const [openSection, setOpenSection] = useState<Section>(null);
 
   const update = (updates: Partial<CaptionSegment>) => {
     updateCaption(caption.id, updates);
@@ -76,31 +76,30 @@ export function PreviewCaptionEditor({ caption, onClose }: Props) {
     <div className="w-full max-w-[320px] rounded-2xl border border-border bg-card shadow-lg">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <button onClick={() => setExpanded(!expanded)} className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-          Caption Editor
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        </button>
+        <span className="text-sm font-bold text-foreground">Caption Editor</span>
         <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {expanded && (
-        <div className="space-y-4 p-4">
-          {/* Text */}
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Text</label>
+      <div className="divide-y divide-border px-4">
+        {/* Text */}
+        <div className="py-2">
+          <SectionHeader label="Text" section="text" openSection={openSection} toggle={setOpenSection} />
+          {openSection === "text" && (
             <input
               value={caption.text}
               onChange={(e) => update({ text: e.target.value })}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
             />
-          </div>
+          )}
+        </div>
 
-          {/* Animation */}
-          <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Animation</label>
-            <div className="flex flex-wrap gap-1">
+        {/* Animation */}
+        <div className="py-2">
+          <SectionHeader label="Animation" section="animation" openSection={openSection} toggle={setOpenSection} />
+          {openSection === "animation" && (
+            <div className="mt-1 flex flex-wrap gap-1">
               {ALL_STYLES.map((s) => (
                 <button
                   key={s.value}
@@ -115,12 +114,14 @@ export function PreviewCaptionEditor({ caption, onClose }: Props) {
                 </button>
               ))}
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* Font */}
-          <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Font</label>
-            <div className="flex flex-wrap gap-1">
+        {/* Font */}
+        <div className="py-2">
+          <SectionHeader label="Font" section="font" openSection={openSection} toggle={setOpenSection} />
+          {openSection === "font" && (
+            <div className="mt-1 flex flex-wrap gap-1">
               {ALL_FONTS.map((f) => (
                 <button
                   key={f.value}
@@ -135,82 +136,92 @@ export function PreviewCaptionEditor({ caption, onClose }: Props) {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Colors */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Color</label>
-              <div className="flex flex-wrap gap-1">
-                {ALL_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => update({ color: c })}
-                    className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
-                      caption.color === c ? "border-foreground scale-110" : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Highlight</label>
-              <div className="flex flex-wrap gap-1">
-                {ALL_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => update({ highlightColor: c })}
-                    className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
-                      caption.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Capitalize & Duration & Font Size */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col items-start gap-1">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Caps</label>
-              <Switch
-                checked={caption.capitalize}
-                onCheckedChange={(checked) => update({ capitalize: checked })}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Duration ({(caption.wordDuration ?? 1.2).toFixed(1)}s)
-              </label>
-              <input
-                type="range"
-                min={0.3}
-                max={4}
-                step={0.1}
-                value={caption.wordDuration ?? 1.2}
-                onChange={(e) => update({ wordDuration: parseFloat(e.target.value) })}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Size ({caption.fontSize}px)
-              </label>
-              <input
-                type="range"
-                min={10}
-                max={36}
-                step={1}
-                value={caption.fontSize}
-                onChange={(e) => update({ fontSize: parseInt(e.target.value) })}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-              />
-            </div>
-          </div>
+          )}
         </div>
-      )}
+
+        {/* Colors */}
+        <div className="py-2">
+          <SectionHeader label="Colors" section="colors" openSection={openSection} toggle={setOpenSection} />
+          {openSection === "colors" && (
+            <div className="mt-1 grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Color</label>
+                <div className="flex flex-wrap gap-1">
+                  {ALL_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => update({ color: c })}
+                      className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
+                        caption.color === c ? "border-foreground scale-110" : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Highlight</label>
+                <div className="flex flex-wrap gap-1">
+                  {ALL_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => update({ highlightColor: c })}
+                      className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
+                        caption.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Options */}
+        <div className="py-2">
+          <SectionHeader label="Options" section="options" openSection={openSection} toggle={setOpenSection} />
+          {openSection === "options" && (
+            <div className="mt-1 grid grid-cols-3 gap-3">
+              <div className="flex flex-col items-start gap-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Caps</label>
+                <Switch
+                  checked={caption.capitalize}
+                  onCheckedChange={(checked) => update({ capitalize: checked })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Duration ({(caption.wordDuration ?? 1.2).toFixed(1)}s)
+                </label>
+                <input
+                  type="range"
+                  min={0.3}
+                  max={4}
+                  step={0.1}
+                  value={caption.wordDuration ?? 1.2}
+                  onChange={(e) => update({ wordDuration: parseFloat(e.target.value) })}
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Size ({caption.fontSize}px)
+                </label>
+                <input
+                  type="range"
+                  min={10}
+                  max={36}
+                  step={1}
+                  value={caption.fontSize}
+                  onChange={(e) => update({ fontSize: parseInt(e.target.value) })}
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
