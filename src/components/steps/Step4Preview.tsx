@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
@@ -242,7 +242,7 @@ function PreviewCaptionBlock({
         const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
-      onClick={(e: React.MouseEvent) => { e.stopPropagation(); onSelect(); }}
+      onClick={(e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); onSelect(); }}
       style={{
         position: "absolute", left: `${usePosX}%`, top: `${usePosY}%`,
         transform: "translateX(-50%) translateY(-50%)", zIndex: isSelected ? 20 : 10,
@@ -288,6 +288,10 @@ export function Step4Preview() {
 
   const selectedCaption = captions.find(c => c.id === selectedCaptionId) ?? null;
 
+  const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
+    updateCaption(id, { posX, posY });
+  }, [updateCaption]);
+
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -326,7 +330,7 @@ export function Step4Preview() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [trimStart, trimEnd, videoSegments.length, duration]);
+  }, [videoSegments, trimStart, trimEnd, duration]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -334,31 +338,34 @@ export function Step4Preview() {
     if (isPlaying) {
       v.pause();
     } else {
-      const effT = realToEffective(v.currentTime, segments);
+      const currentSegments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+      const effT = realToEffective(v.currentTime, currentSegments);
       if (effT >= totalDur - 0.1) {
         segIndexRef.current = 0;
-        v.currentTime = segments[0]?.start ?? 0;
+        v.currentTime = currentSegments[0]?.start ?? 0;
       }
       v.play();
     }
-  }, [isPlaying, segments, totalDur]);
+  }, [isPlaying, videoSegments, trimStart, trimEnd, duration, totalDur]);
 
   const restart = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     segIndexRef.current = 0;
-    v.currentTime = segments[0]?.start ?? 0;
+    const currentSegments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+    v.currentTime = currentSegments[0]?.start ?? 0;
     v.play();
-  }, [segments]);
+  }, [videoSegments, trimStart, trimEnd, duration]);
 
   const handleSliderChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const effT = parseFloat(e.target.value);
-    const realT = effectiveToReal(effT, segments);
-    const segIdx = findSegmentIndex(realT, segments);
+    const currentSegments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+    const realT = effectiveToReal(effT, currentSegments);
+    const segIdx = findSegmentIndex(realT, currentSegments);
     if (segIdx >= 0) segIndexRef.current = segIdx;
     setEffectiveTime(effT);
     if (videoRef.current) videoRef.current.currentTime = realT;
-  }, [segments]);
+  }, [videoSegments, trimStart, trimEnd, duration]);
 
   const stackedCaptions = getActiveCaptions(captions, effectiveTime);
 
@@ -395,7 +402,7 @@ export function Step4Preview() {
                 currentTime={effectiveTime}
                 isSelected={selectedCaptionId === item.id}
                 onSelect={() => setSelectedCaptionId(item.id)}
-                onDragEnd={(id, posX, posY) => updateCaption(id, { posX, posY })}
+                onDragEnd={handleDragEnd}
               />
             ))}
           </AnimatePresence>
