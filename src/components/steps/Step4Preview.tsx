@@ -292,6 +292,20 @@ export function Step4Preview() {
     updateCaption(id, { posX, posY });
   }, [updateCaption]);
 
+  const handleCaptionSelect = useCallback((captionId: string) => {
+    setSelectedCaptionId(captionId);
+    // Seek to the caption's start time
+    const caption = captions.find(c => c.id === captionId);
+    if (caption && videoRef.current) {
+      const currentSegments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
+      const realT = effectiveToReal(caption.start + CAPTION_DELAY, currentSegments);
+      const segIdx = findSegmentIndex(realT, currentSegments);
+      if (segIdx >= 0) segIndexRef.current = segIdx;
+      setEffectiveTime(caption.start + CAPTION_DELAY);
+      videoRef.current.currentTime = realT;
+    }
+  }, [captions, videoSegments, trimStart, trimEnd, duration]);
+
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -477,7 +491,7 @@ export function Step4Preview() {
               caption={cap}
               index={i}
               isActive={selectedCaptionId === cap.id}
-              onSelect={() => setSelectedCaptionId(cap.id)}
+              onSelect={() => handleCaptionSelect(cap.id)}
               onUpdate={(updates) => updateCaption(cap.id, updates)}
               onRemove={() => removeCaption(cap.id)}
             />
