@@ -1,5 +1,5 @@
 import { useCaptionStore, type CaptionSegment, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { X, ChevronDown, ChevronUp } from "lucide-react";
+import { X, ChevronDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
 
@@ -44,9 +44,24 @@ const ALL_COLORS = [
   "#FACC15", "#14B8A6", "#000000", "#EC4899",
 ];
 
+type Section = "text" | "animation" | "font" | "colors" | "options" | null;
+
 interface Props {
   caption: CaptionSegment;
   onClose: () => void;
+}
+
+function SectionHeader({ label, section, openSection, setOpenSection }: { label: string; section: Section; openSection: Section; setOpenSection: (s: Section) => void }) {
+  const isOpen = openSection === section;
+  return (
+    <button
+      onClick={() => setOpenSection(isOpen ? null : section)}
+      className="flex w-full items-center justify-between py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+    >
+      {label}
+      <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+    </button>
+  );
 }
 
 export function PreviewCaptionEditor({ caption, onClose }: Props) {
