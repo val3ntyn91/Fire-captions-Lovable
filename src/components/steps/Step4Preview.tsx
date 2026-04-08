@@ -464,93 +464,24 @@ export function Step4Preview() {
           {captions.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No captions yet.</p>
           )}
-          {captions.map((cap, i) => {
-            const isActive = selectedCaptionId === cap.id;
-            return (
-              <div
-                key={cap.id}
-                className={`rounded-xl border p-3 transition-colors cursor-pointer ${
-                  isActive ? "border-primary bg-primary/5" : "border-border bg-card"
-                }`}
-                onClick={() => {
-                  setSelectedCaptionId(cap.id);
-                  const realT = effectiveToReal(cap.start + CAPTION_DELAY, segments);
-                  const segIdx = findSegmentIndex(realT, segments);
-                  if (segIdx >= 0) segIndexRef.current = segIdx;
-                  setEffectiveTime(cap.start + CAPTION_DELAY);
-                  if (videoRef.current) videoRef.current.currentTime = realT;
-                }}
-              >
-                {/* Row 1: index, text, time, delete */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-primary">{i + 1}</span>
-                  <input
-                    value={cap.text}
-                    onChange={(e) => { e.stopPropagation(); updateCaption(cap.id, { text: e.target.value }); }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none"
-                  />
-                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cap.start.toFixed(1)}–{cap.end.toFixed(1)}s</span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); removeCaption(cap.id); }}
-                    className="text-muted-foreground transition-colors hover:text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {/* Row 2+3: Settings (only when selected) */}
-                {isActive && (
-                  <>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {ALL_STYLE_OPTIONS.map((s) => (
-                        <button
-                          key={s}
-                          onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { style: s }); }}
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
-                            cap.style === s
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-secondary/60 text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          {s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s/g, "")}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[9px] font-bold uppercase text-muted-foreground">Color</span>
-                      <div className="flex gap-0.5">
-                        {ALL_COLORS.map((c) => (
-                          <button
-                            key={c}
-                            onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { color: c }); }}
-                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
-                              cap.color === c ? "border-foreground scale-110" : "border-transparent"
-                            }`}
-                            style={{ backgroundColor: c }}
-                          />
-                        ))}
-                      </div>
-                      <span className="ml-1 text-[9px] font-bold uppercase text-muted-foreground">Hi</span>
-                      <div className="flex gap-0.5">
-                        {ALL_COLORS.slice(0, 6).map((c) => (
-                          <button
-                            key={c}
-                            onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { highlightColor: c }); }}
-                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
-                              cap.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
-                            }`}
-                            style={{ backgroundColor: c }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
+          {captions.map((cap, i) => (
+            <CaptionCard
+              key={cap.id}
+              caption={cap}
+              index={i}
+              isActive={selectedCaptionId === cap.id}
+              onSelect={() => {
+                setSelectedCaptionId(cap.id);
+                const realT = effectiveToReal(cap.start + CAPTION_DELAY, segments);
+                const segIdx = findSegmentIndex(realT, segments);
+                if (segIdx >= 0) segIndexRef.current = segIdx;
+                setEffectiveTime(cap.start + CAPTION_DELAY);
+                if (videoRef.current) videoRef.current.currentTime = realT;
+              }}
+              onUpdate={(updates) => updateCaption(cap.id, updates)}
+              onRemove={() => removeCaption(cap.id)}
+            />
+          ))}
         </div>
       </div>
     </div>
