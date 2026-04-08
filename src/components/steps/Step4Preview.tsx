@@ -3,6 +3,8 @@ import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
+import { CaptionCard } from "./CaptionCard";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
