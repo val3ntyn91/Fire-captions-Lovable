@@ -498,52 +498,55 @@ export function Step4Preview() {
                   </button>
                 </div>
 
-                {/* Row 2: Style pills */}
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {ALL_STYLE_OPTIONS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { style: s }); }}
-                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
-                        cap.style === s
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary/60 text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s/g, "")}
-                    </button>
-                  ))}
-                </div>
+                {/* Row 2+3: Settings (only when selected) */}
+                {isActive && (
+                  <>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {ALL_STYLE_OPTIONS.map((s) => (
+                        <button
+                          key={s}
+                          onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { style: s }); }}
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
+                            cap.style === s
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-secondary/60 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s/g, "")}
+                        </button>
+                      ))}
+                    </div>
 
-                {/* Row 3: Colors */}
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-[9px] font-bold uppercase text-muted-foreground">Color</span>
-                  <div className="flex gap-0.5">
-                    {ALL_COLORS.map((c) => (
-                      <button
-                        key={c}
-                        onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { color: c }); }}
-                        className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
-                          cap.color === c ? "border-foreground scale-110" : "border-transparent"
-                        }`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                  <span className="ml-1 text-[9px] font-bold uppercase text-muted-foreground">Hi</span>
-                  <div className="flex gap-0.5">
-                    {ALL_COLORS.slice(0, 6).map((c) => (
-                      <button
-                        key={c}
-                        onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { highlightColor: c }); }}
-                        className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
-                          cap.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
-                        }`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[9px] font-bold uppercase text-muted-foreground">Color</span>
+                      <div className="flex gap-0.5">
+                        {ALL_COLORS.map((c) => (
+                          <button
+                            key={c}
+                            onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { color: c }); }}
+                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
+                              cap.color === c ? "border-foreground scale-110" : "border-transparent"
+                            }`}
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                      </div>
+                      <span className="ml-1 text-[9px] font-bold uppercase text-muted-foreground">Hi</span>
+                      <div className="flex gap-0.5">
+                        {ALL_COLORS.slice(0, 6).map((c) => (
+                          <button
+                            key={c}
+                            onClick={(e) => { e.stopPropagation(); updateCaption(cap.id, { highlightColor: c }); }}
+                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${
+                              cap.highlightColor === c ? "border-foreground scale-110" : "border-transparent"
+                            }`}
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             );
           })}
