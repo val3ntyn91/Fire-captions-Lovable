@@ -470,14 +470,7 @@ export function Step4Preview() {
               caption={cap}
               index={i}
               isActive={selectedCaptionId === cap.id}
-              onSelect={() => {
-                setSelectedCaptionId(cap.id);
-                const realT = effectiveToReal(cap.start + CAPTION_DELAY, segments);
-                const segIdx = findSegmentIndex(realT, segments);
-                if (segIdx >= 0) segIndexRef.current = segIdx;
-                setEffectiveTime(cap.start + CAPTION_DELAY);
-                if (videoRef.current) videoRef.current.currentTime = realT;
-              }}
+              onSelect={() => setSelectedCaptionId(cap.id)}
               onUpdate={(updates) => updateCaption(cap.id, updates)}
               onRemove={() => removeCaption(cap.id)}
             />
