@@ -86,10 +86,10 @@ export function CaptionCard({
 
   return (
     <div
-      className={`group rounded-xl border transition-all duration-200 cursor-pointer ${
+      className={`group rounded-xl border transition-all duration-300 ease-in-out cursor-pointer ${
         isActive
-          ? "border-primary/60 bg-primary/5 shadow-sm shadow-primary/10"
-          : "border-border bg-card hover:border-border/80 hover:bg-card/80"
+          ? "border-primary/70 bg-gradient-to-br from-primary/10 to-primary/5 shadow-md shadow-primary/20 ring-1 ring-primary/30"
+          : "border-border bg-card hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/8 hover:to-primary/3 hover:shadow-md hover:shadow-primary/15 hover:ring-1 hover:ring-primary/20"
       }`}
       onClick={onSelect}
     >
@@ -102,8 +102,10 @@ export function CaptionCard({
             style={{ backgroundColor: groupColor }}
           />
         )}
-        <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[9px] font-bold ${
-          isActive ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+        <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[9px] font-bold transition-all duration-300 ${
+          isActive
+            ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm ring-1 ring-primary/30"
+            : "bg-secondary text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary"
         }`}>
           {index + 1}
         </span>
@@ -127,8 +129,10 @@ export function CaptionCard({
       {/* Summary badges (always visible) */}
       <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-colors cursor-pointer ${
-            expandedSection === "animation" ? "bg-primary text-primary-foreground" : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+            expandedSection === "animation"
+              ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
+              : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("animation"); }}
         >
@@ -136,8 +140,10 @@ export function CaptionCard({
           {getStyleLabel(caption.style)}
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-colors cursor-pointer ${
-            expandedSection === "font" ? "bg-primary text-primary-foreground" : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+            expandedSection === "font"
+              ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
+              : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("font"); }}
         >
@@ -145,8 +151,10 @@ export function CaptionCard({
           {getFontLabel(caption.fontFamily)}
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-colors cursor-pointer ${
-            expandedSection === "colors" ? "bg-primary text-primary-foreground" : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+            expandedSection === "colors"
+              ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
+              : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("colors"); }}
         >
@@ -157,8 +165,10 @@ export function CaptionCard({
           </span>
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-colors cursor-pointer ${
-            expandedSection === "options" ? "bg-primary text-primary-foreground" : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+            expandedSection === "options"
+              ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
+              : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("options"); }}
         >
