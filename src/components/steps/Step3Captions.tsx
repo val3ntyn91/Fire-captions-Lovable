@@ -1,13 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Plus, Trash2, Link, Unlink, Film } from "lucide-react";
+import { Plus, Link, Unlink, Film } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
 import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 import { CaptionCard } from "./CaptionCard";
-import { motion } from "framer-motion";
-import { formatTime } from "@/lib/format-time";
-import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 
 const MAX_CHARS = 20;
 
