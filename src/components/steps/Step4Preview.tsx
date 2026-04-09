@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
@@ -171,7 +171,7 @@ function getMotionProps(style: string) {
   }
 }
 
-function PreviewCaptionBlock({
+const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   cap, displayY, currentTime, isSelected, onSelect, onDragStart, onDragEnd,
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
@@ -283,7 +283,7 @@ function PreviewCaptionBlock({
       )}
     </motion.div>
   );
-}
+});
 
 export function Step4Preview() {
   const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
