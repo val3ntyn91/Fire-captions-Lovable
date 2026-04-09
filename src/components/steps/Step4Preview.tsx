@@ -314,12 +314,13 @@ export function Step4Preview() {
   }, [isPlaying]);
 
   const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
-    updateCaption(id, { posX, posY });
-    // Resume from saved time if it was playing
+    // Resume from saved time BEFORE updating caption to avoid video reset
     if (videoRef.current && dragStateRef.current.wasPlaying) {
       videoRef.current.currentTime = dragStateRef.current.savedTime;
       videoRef.current.play();
     }
+    // Update caption after restoring video state
+    updateCaption(id, { posX, posY });
   }, [updateCaption]);
 
   const handleCaptionSelect = useCallback((captionId: string) => {
