@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2 } from "lucide-react";
+import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
@@ -172,13 +172,15 @@ function getMotionProps(style: string) {
 }
 
 function PreviewCaptionBlock({
-  cap, displayY, currentTime, isSelected, onSelect, onDragEnd,
+  cap, displayY, currentTime, isSelected, onSelect, onDragStart, onDragEnd,
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
+  onDragStart: () => void;
   onDragEnd: (id: string, posX: number, posY: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  
+  const isDraggingRef = useRef(false);
+
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
 
@@ -230,7 +232,12 @@ function PreviewCaptionBlock({
       drag={isSelected}
       dragMomentum={false}
       dragElastic={0}
+      onDragStart={() => {
+        isDraggingRef.current = true;
+        onDragStart();
+      }}
       onDragEnd={(_, info) => {
+        isDraggingRef.current = false;
         const parent = containerRef.current?.parentElement;
         if (!parent) return;
         const rect = parent.getBoundingClientRect();
@@ -242,7 +249,13 @@ function PreviewCaptionBlock({
         const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
-      onClick={(e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); onSelect(); }}
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!isDraggingRef.current) {
+          onSelect();
+        }
+      }}
       style={{
         position: "absolute", left: `${usePosX}%`, top: `${usePosY}%`,
         transform: "translateX(-50%) translateY(-50%)", zIndex: isSelected ? 20 : 10,
@@ -282,14 +295,31 @@ export function Step4Preview() {
   const [isMuted, setIsMuted] = useState(true);
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+  const dragStateRef = useRef({ wasPlaying: false, savedTime: 0 });
+  const [lastModification, setLastModification] = useState<{ id: string; field: string; value: string; timestamp: number } | null>(null);
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const totalDur = totalEffectiveDuration(segments);
 
   const selectedCaption = captions.find(c => c.id === selectedCaptionId) ?? null;
 
+  const handleDragStart = useCallback(() => {
+    if (videoRef.current) {
+      dragStateRef.current.wasPlaying = isPlaying;
+      dragStateRef.current.savedTime = videoRef.current.currentTime;
+      if (isPlaying) {
+        videoRef.current.pause();
+      }
+    }
+  }, [isPlaying]);
+
   const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
     updateCaption(id, { posX, posY });
+    // Resume from saved time if it was playing
+    if (videoRef.current && dragStateRef.current.wasPlaying) {
+      videoRef.current.currentTime = dragStateRef.current.savedTime;
+      videoRef.current.play();
+    }
   }, [updateCaption]);
 
   const handleCaptionSelect = useCallback((captionId: string) => {
@@ -416,6 +446,7 @@ export function Step4Preview() {
                 currentTime={effectiveTime}
                 isSelected={selectedCaptionId === item.id}
                 onSelect={() => setSelectedCaptionId(item.id)}
+                onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
               />
             ))}

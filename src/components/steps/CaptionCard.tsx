@@ -66,6 +66,8 @@ interface CaptionCardProps {
   leading?: React.ReactNode;
   /** Optional group color indicator */
   groupColor?: string;
+  /** Optional callback for tracking modifications */
+  onModify?: (field: string, value: string) => void;
 }
 
 export function CaptionCard({
@@ -77,6 +79,7 @@ export function CaptionCard({
   onRemove,
   leading,
   groupColor,
+  onModify,
 }: CaptionCardProps) {
   const [expandedSection, setExpandedSection] = useState<ExpandedSection>(null);
 
