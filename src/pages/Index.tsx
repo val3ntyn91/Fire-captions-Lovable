@@ -13,9 +13,9 @@ export default function Home() {
       <Navbar />
       <Stepper />
 
-      <div className="mx-auto max-w-7xl px-4 pb-20">
+      <div className="mx-auto w-full max-w-full px-2 sm:px-4 md:max-w-7xl pb-20">
         <div className="mb-10 text-center">
-          <h1 className="mb-2 font-display text-4xl tracking-wider text-foreground md:text-5xl">
+          <h1 className="mb-2 font-display text-2xl sm:text-3xl tracking-wider text-foreground md:text-4xl lg:text-5xl">
             Forge Your Captions
           </h1>
           <p className="text-muted-foreground">
