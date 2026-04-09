@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
-import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2 } from "lucide-react";
+import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
@@ -296,6 +296,7 @@ export function Step4Preview() {
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
   const dragStateRef = useRef({ wasPlaying: false, savedTime: 0 });
+  const [lastModification, setLastModification] = useState<{ id: string; field: string; value: string; timestamp: number } | null>(null);
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const totalDur = totalEffectiveDuration(segments);
