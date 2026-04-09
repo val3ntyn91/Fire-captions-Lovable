@@ -178,7 +178,8 @@ function PreviewCaptionBlock({
   onDragEnd: (id: string, posX: number, posY: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  
+  const isDraggingRef = useRef(false);
+
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
 
@@ -230,7 +231,11 @@ function PreviewCaptionBlock({
       drag={isSelected}
       dragMomentum={false}
       dragElastic={0}
+      onDragStart={() => {
+        isDraggingRef.current = true;
+      }}
       onDragEnd={(_, info) => {
+        isDraggingRef.current = false;
         const parent = containerRef.current?.parentElement;
         if (!parent) return;
         const rect = parent.getBoundingClientRect();
@@ -242,7 +247,13 @@ function PreviewCaptionBlock({
         const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
-      onClick={(e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); onSelect(); }}
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!isDraggingRef.current) {
+          onSelect();
+        }
+      }}
       style={{
         position: "absolute", left: `${usePosX}%`, top: `${usePosY}%`,
         transform: "translateX(-50%) translateY(-50%)", zIndex: isSelected ? 20 : 10,
@@ -290,7 +301,11 @@ export function Step4Preview() {
 
   const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
     updateCaption(id, { posX, posY });
-  }, [updateCaption]);
+    // Keep video playing and at same position after drag
+    if (videoRef.current && isPlaying) {
+      videoRef.current.play();
+    }
+  }, [updateCaption, isPlaying]);
 
   const handleCaptionSelect = useCallback((captionId: string) => {
     setSelectedCaptionId(captionId);
