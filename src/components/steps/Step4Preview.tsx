@@ -171,6 +171,31 @@ function getMotionProps(style: string) {
   }
 }
 
+// Comparison function for memo that only cares about caption data and props,
+// not callback references, to prevent video reset when colors change
+function arePropsEqual(prevProps: any, nextProps: any) {
+  return (
+    prevProps.cap.id === nextProps.cap.id &&
+    prevProps.cap.text === nextProps.cap.text &&
+    prevProps.cap.start === nextProps.cap.start &&
+    prevProps.cap.end === nextProps.cap.end &&
+    prevProps.cap.style === nextProps.cap.style &&
+    prevProps.cap.fontFamily === nextProps.cap.fontFamily &&
+    prevProps.cap.color === nextProps.cap.color &&
+    prevProps.cap.highlightColor === nextProps.cap.highlightColor &&
+    prevProps.cap.fontSize === nextProps.cap.fontSize &&
+    prevProps.cap.outline === nextProps.cap.outline &&
+    prevProps.cap.posX === nextProps.cap.posX &&
+    prevProps.cap.posY === nextProps.cap.posY &&
+    prevProps.cap.wordDuration === nextProps.cap.wordDuration &&
+    prevProps.cap.groupId === nextProps.cap.groupId &&
+    prevProps.cap.capitalize === nextProps.cap.capitalize &&
+    prevProps.displayY === nextProps.displayY &&
+    prevProps.currentTime === nextProps.currentTime &&
+    prevProps.isSelected === nextProps.isSelected
+  );
+}
+
 const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   cap, displayY, currentTime, isSelected, onSelect, onDragStart, onDragEnd,
 }: {
@@ -283,7 +308,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
       )}
     </motion.div>
   );
-});
+}, arePropsEqual);
 
 export function Step4Preview() {
   const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
