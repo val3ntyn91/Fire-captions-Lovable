@@ -172,9 +172,10 @@ function getMotionProps(style: string) {
 }
 
 function PreviewCaptionBlock({
-  cap, displayY, currentTime, isSelected, onSelect, onDragEnd,
+  cap, displayY, currentTime, isSelected, onSelect, onDragStart, onDragEnd,
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
+  onDragStart: () => void;
   onDragEnd: (id: string, posX: number, posY: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -233,6 +234,7 @@ function PreviewCaptionBlock({
       dragElastic={0}
       onDragStart={() => {
         isDraggingRef.current = true;
+        onDragStart();
       }}
       onDragEnd={(_, info) => {
         isDraggingRef.current = false;
@@ -293,19 +295,31 @@ export function Step4Preview() {
   const [isMuted, setIsMuted] = useState(true);
   const segIndexRef = useRef(0);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+  const dragStateRef = useRef({ wasPlaying: false, savedTime: 0 });
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const totalDur = totalEffectiveDuration(segments);
 
   const selectedCaption = captions.find(c => c.id === selectedCaptionId) ?? null;
 
+  const handleDragStart = useCallback(() => {
+    if (videoRef.current) {
+      dragStateRef.current.wasPlaying = isPlaying;
+      dragStateRef.current.savedTime = videoRef.current.currentTime;
+      if (isPlaying) {
+        videoRef.current.pause();
+      }
+    }
+  }, [isPlaying]);
+
   const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
     updateCaption(id, { posX, posY });
-    // Keep video playing and at same position after drag
-    if (videoRef.current && isPlaying) {
+    // Resume from saved time if it was playing
+    if (videoRef.current && dragStateRef.current.wasPlaying) {
+      videoRef.current.currentTime = dragStateRef.current.savedTime;
       videoRef.current.play();
     }
-  }, [updateCaption, isPlaying]);
+  }, [updateCaption]);
 
   const handleCaptionSelect = useCallback((captionId: string) => {
     setSelectedCaptionId(captionId);
@@ -431,6 +445,7 @@ export function Step4Preview() {
                 currentTime={effectiveTime}
                 isSelected={selectedCaptionId === item.id}
                 onSelect={() => setSelectedCaptionId(item.id)}
+                onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
               />
             ))}
