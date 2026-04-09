@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
@@ -171,7 +171,32 @@ function getMotionProps(style: string) {
   }
 }
 
-function PreviewCaptionBlock({
+// Comparison function for memo that only cares about caption data and props,
+// not callback references, to prevent video reset when colors change
+function arePropsEqual(prevProps: any, nextProps: any) {
+  return (
+    prevProps.cap.id === nextProps.cap.id &&
+    prevProps.cap.text === nextProps.cap.text &&
+    prevProps.cap.start === nextProps.cap.start &&
+    prevProps.cap.end === nextProps.cap.end &&
+    prevProps.cap.style === nextProps.cap.style &&
+    prevProps.cap.fontFamily === nextProps.cap.fontFamily &&
+    prevProps.cap.color === nextProps.cap.color &&
+    prevProps.cap.highlightColor === nextProps.cap.highlightColor &&
+    prevProps.cap.fontSize === nextProps.cap.fontSize &&
+    prevProps.cap.outline === nextProps.cap.outline &&
+    prevProps.cap.posX === nextProps.cap.posX &&
+    prevProps.cap.posY === nextProps.cap.posY &&
+    prevProps.cap.wordDuration === nextProps.cap.wordDuration &&
+    prevProps.cap.groupId === nextProps.cap.groupId &&
+    prevProps.cap.capitalize === nextProps.cap.capitalize &&
+    prevProps.displayY === nextProps.displayY &&
+    prevProps.currentTime === nextProps.currentTime &&
+    prevProps.isSelected === nextProps.isSelected
+  );
+}
+
+const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   cap, displayY, currentTime, isSelected, onSelect, onDragStart, onDragEnd,
 }: {
   cap: CaptionSegment; displayY: number; currentTime: number; isSelected: boolean; onSelect: () => void;
@@ -283,7 +308,7 @@ function PreviewCaptionBlock({
       )}
     </motion.div>
   );
-}
+}, arePropsEqual);
 
 export function Step4Preview() {
   const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
@@ -314,12 +339,13 @@ export function Step4Preview() {
   }, [isPlaying]);
 
   const handleDragEnd = useCallback((id: string, posX: number, posY: number) => {
-    updateCaption(id, { posX, posY });
-    // Resume from saved time if it was playing
+    // Resume from saved time BEFORE updating caption to avoid video reset
     if (videoRef.current && dragStateRef.current.wasPlaying) {
       videoRef.current.currentTime = dragStateRef.current.savedTime;
       videoRef.current.play();
     }
+    // Update caption after restoring video state
+    updateCaption(id, { posX, posY });
   }, [updateCaption]);
 
   const handleCaptionSelect = useCallback((captionId: string) => {
