@@ -142,11 +142,11 @@ export function VideoSegmentTimeline({
         {/* Visual timeline */}
         <div
           ref={timelineRef}
-          className="relative h-12 w-full rounded-lg bg-secondary"
+          className="relative h-16 w-full rounded-lg bg-secondary"
         >
           {/* Playhead indicator */}
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-primary z-20"
+            className="absolute top-0 bottom-0 w-1 bg-red-500 z-20 shadow-lg shadow-red-500/50"
             style={{ left: `${(currentTime / duration) * 100}%` }}
           />
 
@@ -159,10 +159,10 @@ export function VideoSegmentTimeline({
             return (
               <div key={segment.id}>
                 <div
-                  className={`absolute top-1 bottom-1 rounded transition-all cursor-pointer ${
+                  className={`absolute top-0.5 bottom-0.5 rounded transition-all cursor-pointer shadow-md ${
                     segment.selected
-                      ? 'bg-primary/40 border-2 border-primary'
-                      : 'bg-accent/30 border border-accent/50 hover:bg-accent/40'
+                      ? 'bg-primary/50 border-2 border-primary shadow-lg shadow-primary/40'
+                      : 'bg-accent/35 border-2 border-accent/60 hover:bg-accent/50 hover:border-accent hover:shadow-lg hover:shadow-accent/40'
                   }`}
                   style={{
                     left: `${leftPercent}%`,
@@ -172,14 +172,14 @@ export function VideoSegmentTimeline({
                 >
                   {/* Left edge handle */}
                   <div
-                    className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                    className="absolute left-0 top-0 bottom-0 w-4 cursor-ew-resize bg-primary/70 hover:bg-primary transition-all hover:shadow-lg hover:shadow-primary/50 rounded-l"
                     onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
                     title="Drag to adjust start time"
                   />
 
                   {/* Right edge handle */}
                   <div
-                    className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-primary/60 hover:bg-primary transition-colors"
+                    className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize bg-primary/70 hover:bg-primary transition-all hover:shadow-lg hover:shadow-primary/50 rounded-r"
                     onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
                     title="Drag to adjust end time"
                   />
@@ -188,7 +188,7 @@ export function VideoSegmentTimeline({
                 {/* Split divider (between consecutive segments) */}
                 {nextSegment && segment.end === nextSegment.start && (
                   <div
-                    className="absolute top-0 bottom-0 w-1.5 cursor-col-resize bg-amber-400/70 hover:bg-amber-400 transition-all z-10"
+                    className="absolute top-0 bottom-0 w-6 cursor-col-resize bg-amber-400/80 hover:bg-amber-400 transition-all z-10 shadow-lg shadow-amber-400/40 hover:shadow-amber-400/60 hover:w-8"
                     style={{ left: `${(segment.end / duration) * 100}%`, transform: 'translateX(-50%)' }}
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -202,7 +202,7 @@ export function VideoSegmentTimeline({
                     }}
                     title="Drag to adjust split point"
                   >
-                    <GripVertical className="absolute top-1/2 left-1/2 h-4 w-4 transform -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
+                    <GripVertical className="absolute top-1/2 left-1/2 h-5 w-5 transform -translate-x-1/2 -translate-y-1/2 text-white drop-shadow-lg" />
                   </div>
                 )}
               </div>
