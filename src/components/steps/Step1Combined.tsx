@@ -197,10 +197,10 @@ export function Step1Combined() {
   // ─── No video yet: show upload ───
   if (!videoFile) {
     return (
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-2xl px-4">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-full px-2 sm:px-4 md:max-w-2xl">
         <div
           {...getRootProps()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-16 text-center transition-all ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 sm:p-16 text-center transition-all ${
             isDragActive ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50"
           }`}
         >
@@ -218,7 +218,7 @@ export function Step1Combined() {
 
   // ─── Video loaded: show edit + captions side by side ───
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-6xl px-4">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-full px-2 sm:px-4 md:max-w-6xl">
       {/* Video info bar */}
       <div className="mb-4 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2">
         <div className="flex items-center gap-3">
@@ -233,9 +233,9 @@ export function Step1Combined() {
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-[auto_1fr]">
         {/* ─── LEFT: Video Player + Edit Tools ─── */}
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-4 lg:items-start">
           {/* Phone frame */}
           <div className="relative overflow-hidden rounded-3xl border-2 border-border bg-black" style={{ width: FRAME_W, height: FRAME_H }}>
             <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline muted={isMuted} />
