@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { useCaptionStore, type VideoSegment } from "@/lib/caption-context";
-import { Scissors, Trash2, GripVertical } from "lucide-react";
+import { Scissors, Trash2, GripVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 
 interface VideoSegmentTimelineProps {
@@ -159,9 +159,9 @@ export function VideoSegmentTimeline({
             return (
               <div key={segment.id}>
                 <div
-                  className={`absolute top-0.5 bottom-0.5 rounded transition-all cursor-pointer shadow-md ${
+                  className={`absolute top-0.5 bottom-0.5 rounded transition-all cursor-pointer shadow-md flex items-center justify-center group ${
                     segment.selected
-                      ? 'bg-primary/50 border-2 border-primary shadow-lg shadow-primary/40'
+                      ? 'bg-primary/60 border-2 border-primary shadow-lg shadow-primary/50'
                       : 'bg-accent/35 border-2 border-accent/60 hover:bg-accent/50 hover:border-accent hover:shadow-lg hover:shadow-accent/40'
                   }`}
                   style={{
@@ -170,19 +170,33 @@ export function VideoSegmentTimeline({
                   }}
                   onClick={() => handleSegmentClick(segment.id)}
                 >
-                  {/* Left edge handle */}
-                  <div
-                    className="absolute left-0 top-0 bottom-0 w-4 cursor-ew-resize bg-primary/70 hover:bg-primary transition-all hover:shadow-lg hover:shadow-primary/50 rounded-l"
-                    onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
-                    title="Drag to adjust start time"
-                  />
+                  {/* Center label when selected */}
+                  {segment.selected && (
+                    <span className="text-[9px] font-bold text-primary-foreground opacity-70 whitespace-nowrap px-1">
+                      Drag edges to trim
+                    </span>
+                  )}
+                  {/* Left edge handle - visible when selected */}
+                  {segment.selected && (
+                    <div
+                      className="absolute left-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-l flex items-center justify-center group"
+                      onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
+                      title="Drag to adjust start time"
+                    >
+                      <ChevronLeft className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100" />
+                    </div>
+                  )}
 
-                  {/* Right edge handle */}
-                  <div
-                    className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize bg-primary/70 hover:bg-primary transition-all hover:shadow-lg hover:shadow-primary/50 rounded-r"
-                    onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
-                    title="Drag to adjust end time"
-                  />
+                  {/* Right edge handle - visible when selected */}
+                  {segment.selected && (
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-r flex items-center justify-center group"
+                      onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
+                      title="Drag to adjust end time"
+                    >
+                      <ChevronRight className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100" />
+                    </div>
+                  )}
                 </div>
 
                 {/* Split divider (between consecutive segments) */}
@@ -251,7 +265,7 @@ export function VideoSegmentTimeline({
 
       {videoSegments.length > 0 && (
         <p className="text-center text-xs text-muted-foreground">
-          Drag segment edges to adjust timing. Click to select, then delete unwanted segments.
+          Click a segment to select it, then drag the handles on its edges to adjust timing.
         </p>
       )}
     </div>
