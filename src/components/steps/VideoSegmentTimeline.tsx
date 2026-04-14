@@ -41,11 +41,15 @@ export function VideoSegmentTimeline({
   useEffect(() => {
     if (!dragging && !draggingSplitDivider) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
+    // Lock body scroll during drag
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleMove = (clientX: number) => {
       if (!timelineRef.current) return;
 
       const rect = timelineRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
+      const x = clientX - rect.left;
       const percent = Math.max(0, Math.min(1, x / rect.width));
       const newTime = percent * duration;
 
@@ -79,31 +83,51 @@ export function VideoSegmentTimeline({
       }
     };
 
-    const handleMouseUp = () => {
+    const handleMouseMove = (e: MouseEvent) => {
+      e.preventDefault();
+      handleMove(e.clientX);
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        handleMove(e.touches[0].clientX);
+      }
+    };
+
+    const handleEnd = () => {
       setDragging(null);
       setDraggingSplitDivider(null);
+      document.body.style.overflow = originalOverflow;
     };
 
     window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mouseup', handleEnd);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleEnd);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mouseup', handleEnd);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleEnd);
+      document.body.style.overflow = originalOverflow;
     };
   }, [dragging, draggingSplitDivider, duration, videoSegments, updateVideoSegment]);
 
-  const handleEdgeDragStart = (e: React.MouseEvent, segmentId: string, edge: 'start' | 'end') => {
+  const handleEdgeDragStart = (e: React.MouseEvent | React.TouchEvent, segmentId: string, edge: 'start' | 'end') => {
     e.preventDefault();
     e.stopPropagation();
 
     const segment = videoSegments.find(s => s.id === segmentId);
     if (!segment) return;
 
+    const clientX = 'clientX' in e ? e.clientX : e.touches[0].clientX;
+
     setDragging({
       segmentId,
       edge,
-      initialX: e.clientX,
+      initialX: clientX,
       initialValue: edge === 'start' ? segment.start : segment.end,
     });
   };
@@ -142,7 +166,7 @@ export function VideoSegmentTimeline({
         {/* Visual timeline */}
         <div
           ref={timelineRef}
-          className="relative h-16 w-full rounded-lg bg-secondary"
+          className="relative h-16 w-full rounded-lg bg-secondary touch-none"
         >
           {/* Playhead indicator */}
           <div
@@ -179,22 +203,24 @@ export function VideoSegmentTimeline({
                   {/* Left edge handle - visible when selected */}
                   {segment.selected && (
                     <div
-                      className="absolute left-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-l flex items-center justify-center group"
+                      className="absolute left-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-l flex items-center justify-center group touch-none"
                       onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'start')}
+                      onTouchStart={(e) => handleEdgeDragStart(e, segment.id, 'start')}
                       title="Drag to adjust start time"
                     >
-                      <ChevronLeft className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100" />
+                      <ChevronLeft className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100 pointer-events-none" />
                     </div>
                   )}
 
                   {/* Right edge handle - visible when selected */}
                   {segment.selected && (
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-r flex items-center justify-center group"
+                      className="absolute right-0 top-0 bottom-0 w-5 cursor-ew-resize bg-primary hover:bg-primary/90 transition-all hover:shadow-lg hover:shadow-primary/60 rounded-r flex items-center justify-center group touch-none"
                       onMouseDown={(e) => handleEdgeDragStart(e, segment.id, 'end')}
+                      onTouchStart={(e) => handleEdgeDragStart(e, segment.id, 'end')}
                       title="Drag to adjust end time"
                     >
-                      <ChevronRight className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100" />
+                      <ChevronRight className="h-4 w-4 text-primary-foreground opacity-80 group-hover:opacity-100 pointer-events-none" />
                     </div>
                   )}
                 </div>
@@ -202,7 +228,7 @@ export function VideoSegmentTimeline({
                 {/* Split divider (between consecutive segments) */}
                 {nextSegment && segment.end === nextSegment.start && (
                   <div
-                    className="absolute top-0 bottom-0 w-6 cursor-col-resize bg-amber-400/80 hover:bg-amber-400 transition-all z-10 shadow-lg shadow-amber-400/40 hover:shadow-amber-400/60 hover:w-8"
+                    className="absolute top-0 bottom-0 w-6 cursor-col-resize bg-amber-400/80 hover:bg-amber-400 transition-all z-10 shadow-lg shadow-amber-400/40 hover:shadow-amber-400/60 hover:w-8 touch-none"
                     style={{ left: `${(segment.end / duration) * 100}%`, transform: 'translateX(-50%)' }}
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -214,9 +240,21 @@ export function VideoSegmentTimeline({
                         splitTime: segment.end,
                       });
                     }}
+                    onTouchStart={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (e.touches.length > 0) {
+                        setDraggingSplitDivider({
+                          leftSegmentId: segment.id,
+                          rightSegmentId: nextSegment.id,
+                          initialX: e.touches[0].clientX,
+                          splitTime: segment.end,
+                        });
+                      }
+                    }}
                     title="Drag to adjust split point"
                   >
-                    <GripVertical className="absolute top-1/2 left-1/2 h-5 w-5 transform -translate-x-1/2 -translate-y-1/2 text-white drop-shadow-lg" />
+                    <GripVertical className="absolute top-1/2 left-1/2 h-5 w-5 transform -translate-x-1/2 -translate-y-1/2 text-white drop-shadow-lg pointer-events-none" />
                   </div>
                 )}
               </div>
