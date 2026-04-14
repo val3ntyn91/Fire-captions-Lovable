@@ -58,6 +58,13 @@ export interface VideoSegment {
   selected: boolean;
 }
 
+export interface MediaFile {
+  id: string;
+  file: File;
+  name: string;
+  type: 'video' | 'photo';
+}
+
 interface CaptionContextType {
   currentStep: number;
   setCurrentStep: (step: number) => void;
@@ -66,6 +73,13 @@ interface CaptionContextType {
   addCaption: (caption: Omit<CaptionSegment, "id">) => void;
   updateCaption: (id: string, updates: Partial<CaptionSegment>) => void;
   removeCaption: (id: string) => void;
+  mediaFiles: MediaFile[];
+  addMediaFiles: (files: File[]) => void;
+  removeMediaFile: (mediaId: string) => void;
+  currentMediaId: string | null;
+  setCurrentMediaId: (id: string | null) => void;
+  currentMediaFile: MediaFile | null;
+  currentMediaUrl: string | null;
   videoFile: File | null;
   setVideoFile: (file: File | null) => void;
   videoUrl: string | null;
@@ -91,11 +105,51 @@ const MAX_UNDO = 50;
 export function CaptionProvider({ children }: { children: ReactNode }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [captions, setCaptionsRaw] = useState<CaptionSegment[]>([]);
+  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
+  const [currentMediaId, setCurrentMediaId] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState<number | null>(null);
   const [videoSegments, setVideoSegments] = useState<VideoSegment[]>([]);
   const undoStack = useRef<CaptionSegment[][]>([]);
+  const mediaUrlsRef = useRef<Map<string, string>>(new Map());
+
+  // Support new multi-media API
+  const addMediaFiles = useCallback((files: File[]) => {
+    setMediaFiles((prev) => {
+      const newFiles = files.map((file) => ({
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        name: file.name,
+        type: file.type.startsWith('video') ? 'video' as const : 'photo' as const,
+      }));
+      return [...prev, ...newFiles];
+    });
+  }, []);
+
+  const removeMediaFile = useCallback((mediaId: string) => {
+    setMediaFiles((prev) => prev.filter((m) => m.id !== mediaId));
+    if (currentMediaId === mediaId) {
+      setCurrentMediaId(null);
+    }
+    // Clean up blob URL
+    const url = mediaUrlsRef.current.get(mediaId);
+    if (url) {
+      URL.revokeObjectURL(url);
+      mediaUrlsRef.current.delete(mediaId);
+    }
+  }, [currentMediaId]);
+
+  const currentMediaFile = mediaFiles.find((m) => m.id === currentMediaId) || null;
+  const currentMediaUrl = currentMediaFile
+    ? (() => {
+        const cached = mediaUrlsRef.current.get(currentMediaId!);
+        if (cached) return cached;
+        const url = URL.createObjectURL(currentMediaFile.file);
+        mediaUrlsRef.current.set(currentMediaId!, url);
+        return url;
+      })()
+    : null;
 
   const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
 
@@ -159,6 +213,9 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         currentStep, setCurrentStep,
         captions, setCaptions,
         addCaption, updateCaption, removeCaption,
+        mediaFiles, addMediaFiles, removeMediaFile,
+        currentMediaId, setCurrentMediaId,
+        currentMediaFile, currentMediaUrl,
         videoFile, setVideoFile, videoUrl,
         trimStart, setTrimStart, trimEnd, setTrimEnd,
         videoSegments, setVideoSegments,
