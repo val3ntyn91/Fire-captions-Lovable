@@ -43,7 +43,8 @@ const FRAME_H = 480;
 
 export function Step1Combined() {
   const {
-    videoFile, setVideoFile, videoUrl, setCurrentStep,
+    mediaFiles, addMediaFiles, removeMediaFile, currentMediaId, setCurrentMediaId,
+    currentMediaFile, currentMediaUrl, setCurrentStep,
     captions, addCaption, updateCaption, removeCaption,
     trimStart, setTrimStart, trimEnd, setTrimEnd,
     videoSegments, addVideoSegment, setVideoSegments,
@@ -66,14 +67,22 @@ export function Step1Combined() {
 
   // --- Upload ---
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles?.length > 0) setVideoFile(acceptedFiles[0]);
-  }, [setVideoFile]);
+    if (acceptedFiles?.length > 0) {
+      addMediaFiles(acceptedFiles);
+    }
+  }, [addMediaFiles]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'video/mp4': ['.mp4'], 'video/quicktime': ['.mov'], 'video/webm': ['.webm'] },
-    maxFiles: 1,
+    accept: { 'video/mp4': ['.mp4'], 'video/quicktime': ['.mov'], 'video/webm': ['.webm'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/gif': ['.gif'], 'image/webp': ['.webp'] },
   });
+
+  // Set first media as current if none selected
+  useEffect(() => {
+    if (mediaFiles.length > 0 && !currentMediaId) {
+      setCurrentMediaId(mediaFiles[0].id);
+    }
+  }, [mediaFiles, currentMediaId, setCurrentMediaId]);
 
   // --- Video events ---
   useEffect(() => {
@@ -93,7 +102,7 @@ export function Step1Combined() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [videoUrl]);
+  }, [currentMediaUrl]);
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const effectiveDuration = totalEffectiveDuration(segments);
@@ -194,8 +203,8 @@ export function Step1Combined() {
   for (const cap of captions) { if (cap.groupId && !groupColorMap.has(cap.groupId)) { groupColorMap.set(cap.groupId, GROUP_COLORS[colorIdx % GROUP_COLORS.length]); colorIdx++; } }
   const anySelectedHasGroup = [...selectedIds].some((id) => captions.find((c) => c.id === id)?.groupId);
 
-  // ─── No video yet: show upload ───
-  if (!videoFile) {
+  // ─── No media selected: show upload ───
+  if (!currentMediaFile) {
     return (
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-full px-2 sm:px-4 md:max-w-2xl">
         <div
@@ -207,30 +216,93 @@ export function Step1Combined() {
           <input {...getInputProps()} />
           <UploadCloud className="mb-4 h-16 w-16 text-muted-foreground" />
           <h2 className="mb-2 font-display text-2xl tracking-wide text-foreground">
-            {isDragActive ? "Drop it like it's hot" : "Drag & Drop Video Here"}
+            {isDragActive ? "Drop it like it's hot" : "Drag & Drop Videos or Photos Here"}
           </h2>
-          <p className="mb-6 text-sm text-muted-foreground">MP4, MOV, or WebM up to 500MB</p>
+          <p className="mb-6 text-sm text-muted-foreground">MP4, MOV, WebM, JPG, PNG, GIF, WebP up to 500MB each</p>
           <span className="rounded-xl bg-secondary px-6 py-3 font-bold text-foreground transition-colors hover:bg-secondary/70">Browse Files</span>
         </div>
+
+        {/* Uploaded files list */}
+        {mediaFiles.length > 0 && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-4">
+            <h3 className="mb-3 text-sm font-bold text-foreground">Uploaded Files ({mediaFiles.length})</h3>
+            <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
+              {mediaFiles.map((media) => (
+                <button
+                  key={media.id}
+                  onClick={() => setCurrentMediaId(media.id)}
+                  className="flex items-center gap-3 rounded-lg border border-border bg-background p-3 text-left transition hover:border-primary hover:bg-primary/5"
+                >
+                  <div className="flex-shrink-0">
+                    {media.type === 'video' ? (
+                      <Film className="h-5 w-5 text-primary" />
+                    ) : (
+                      <img src={currentMediaUrl || ''} alt="" className="h-10 w-10 rounded object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{media.name}</p>
+                    <p className="text-xs text-muted-foreground">{(media.file.size / (1024 * 1024)).toFixed(1)} MB</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </motion.div>
     );
   }
 
-  // ─── Video loaded: show edit + captions side by side ───
+  // ─── Media loaded: show edit + captions side by side ───
+  const isVideo = currentMediaFile?.type === 'video';
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-full px-2 sm:px-4 md:max-w-6xl">
-      {/* Video info bar */}
-      <div className="mb-4 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2">
-        <div className="flex items-center gap-3">
-          <Film className="h-5 w-5 text-primary" />
-          <div>
-            <span className="text-sm font-semibold text-foreground">{videoFile.name}</span>
-            <span className="ml-2 text-xs text-muted-foreground">{(videoFile.size / (1024 * 1024)).toFixed(1)} MB</span>
+      {/* Media info bar */}
+      <div className="mb-4 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          {currentMediaFile?.type === 'video' ? (
+            <Film className="h-5 w-5 text-primary flex-shrink-0" />
+          ) : (
+            <span className="h-5 w-5 text-primary flex-shrink-0 text-xs font-bold">📷</span>
+          )}
+          <div className="min-w-0">
+            <span className="block text-sm font-semibold text-foreground truncate">{currentMediaFile?.name}</span>
+            <span className="text-xs text-muted-foreground">{currentMediaFile && (currentMediaFile.file.size / (1024 * 1024)).toFixed(1)} MB</span>
           </div>
         </div>
-        <button onClick={() => setVideoFile(null)} className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {mediaFiles.length > 1 && (
+            <button
+              onClick={() => {
+                const currentIdx = mediaFiles.findIndex(m => m.id === currentMediaId);
+                const nextIdx = (currentIdx + 1) % mediaFiles.length;
+                setCurrentMediaId(mediaFiles[nextIdx].id);
+              }}
+              className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              title="Next media"
+            >
+              <SkipBack className="h-4 w-4 rotate-180" />
+            </button>
+          )}
+          <button onClick={() => removeMediaFile(currentMediaId!)} className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Upload area for adding more files */}
+      <div
+        {...getRootProps()}
+        className={`mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 transition-all ${
+          isDragActive ? "border-primary bg-primary/5" : "border-border bg-card/50 hover:border-primary/50"
+        }`}
+      >
+        <input {...getInputProps()} />
+        <Plus className="h-5 w-5 text-muted-foreground" />
+        <span className="text-xs font-semibold text-muted-foreground">
+          {isDragActive ? "Drop to add more" : "Drag to add more videos/photos"}
+        </span>
       </div>
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-[auto_1fr]">
@@ -238,10 +310,16 @@ export function Step1Combined() {
         <div className="flex flex-col items-center gap-4 lg:items-start">
           {/* Phone frame */}
           <div className="relative overflow-hidden rounded-3xl border-2 border-border bg-black" style={{ width: FRAME_W, height: FRAME_H }}>
-            <video ref={videoRef} src={videoUrl!} className="h-full w-full object-cover" playsInline muted={isMuted} />
+            {isVideo ? (
+              <video ref={videoRef} src={currentMediaUrl!} className="h-full w-full object-cover" playsInline muted={isMuted} />
+            ) : (
+              <img src={currentMediaUrl!} alt={currentMediaFile?.name} className="h-full w-full object-cover" />
+            )}
           </div>
 
-          {/* Playback controls */}
+          {/* Playback controls - only for videos */}
+          {isVideo && (
+          <>
           <div className="flex w-full max-w-[270px] items-center gap-2">
             <button onClick={restart} className="rounded-lg bg-secondary p-2 transition hover:bg-secondary/70"><SkipBack className="h-4 w-4" /></button>
             <button onClick={togglePlay} className="rounded-lg bg-primary p-2 transition hover:bg-primary/90">
@@ -300,10 +378,48 @@ export function Step1Combined() {
           </div>
 
           <VideoSegmentTimeline duration={duration} currentTime={currentTime} isPaused={isPaused} onSplitVideo={handleSplitVideo} />
+          </>
+          )}
         </div>
 
-        {/* ─── RIGHT: Captions ─── */}
+        {/* ─── RIGHT: Media List + Captions ─── */}
         <div className="space-y-4">
+          {/* Media files list */}
+          {mediaFiles.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-3">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Media Files ({mediaFiles.length})</h3>
+              <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                {mediaFiles.map((media) => (
+                  <div
+                    key={media.id}
+                    onClick={() => setCurrentMediaId(media.id)}
+                    className={`flex items-center gap-2 rounded-lg border p-2 text-sm transition cursor-pointer ${
+                      currentMediaId === media.id
+                        ? "border-primary bg-primary/10 font-semibold text-foreground"
+                        : "border-border bg-background hover:border-primary/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {media.type === 'video' ? (
+                      <Film className="h-4 w-4 flex-shrink-0" />
+                    ) : (
+                      <span className="h-4 w-4 flex-shrink-0 text-xs">📷</span>
+                    )}
+                    <span className="truncate flex-1">{media.name}</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeMediaFile(media.id);
+                      }}
+                      className="rounded p-1 text-muted-foreground hover:text-destructive"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Default settings */}
           <div className="rounded-xl border border-border bg-card p-3">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Defaults</h3>
