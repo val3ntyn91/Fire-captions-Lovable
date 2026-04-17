@@ -311,7 +311,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }, arePropsEqual);
 
 export function Step4Preview() {
-  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
@@ -400,7 +400,7 @@ export function Step4Preview() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [videoSegments, trimStart, trimEnd, duration]);
+  }, [videoSegments, trimStart, trimEnd, duration, currentMediaUrl]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -455,8 +455,8 @@ export function Step4Preview() {
           style={{ width: FRAME_W, height: FRAME_H }}
           onClick={() => setSelectedCaptionId(null)}
         >
-          {videoUrl ? (
-            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
+          {currentMediaUrl ? (
+            <video ref={videoRef} src={currentMediaUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No video uploaded.
