@@ -16,7 +16,8 @@ export type StylePreset =
   | "spin-in"
   | "elastic"
   | "fade-scale"
-  | "stomp";
+  | "stomp"
+  | "electric-surge";
 
 export type FontChoice =
   | "russo-one"

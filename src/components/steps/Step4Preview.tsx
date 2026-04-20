@@ -17,7 +17,7 @@ const ALL_STYLE_OPTIONS: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
-  "spin-in", "elastic", "fade-scale", "stomp",
+  "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
 ];
 
 const ALL_COLORS = [
@@ -166,6 +166,36 @@ function getMotionProps(style: string) {
       return { initial: { opacity: 0, scale: 1.4 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } }, transition: { type: "tween" as const, duration: 0.35 } };
     case "stomp":
       return { initial: { scale: 3, opacity: 0 }, animate: { scale: [3, 0.9, 1.05, 1], opacity: 1 }, exit: { scale: 0.5, opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.25 } };
+    case "electric-surge":
+      return {
+        initial: { opacity: 0, scale: 0.4, y: -20 },
+        animate: {
+          opacity: [0, 0.3, 1, 0.95, 1],
+          scale: [0.4, 1.3, 0.95, 1.08, 1],
+          y: [-20, 8, -3, 2, 0],
+          filter: [
+            "blur(0px) brightness(0.5)",
+            "blur(2px) brightness(2.2)",
+            "blur(0px) brightness(1)",
+            "blur(1px) brightness(1.8)",
+            "blur(0px) brightness(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(0, 229, 255, 0)",
+            "0px 0px 20px rgba(0, 229, 255, 1), 0px 0px 40px rgba(0, 229, 255, 0.6)",
+            "0px 0px 10px rgba(0, 229, 255, 0.8), inset 0px 0px 15px rgba(0, 229, 255, 0.4)",
+            "0px 0px 30px rgba(0, 229, 255, 1), 0px 0px 60px rgba(0, 229, 255, 0.5)",
+            "0px 0px 15px rgba(0, 229, 255, 0.8), inset 0px 0px 10px rgba(0, 229, 255, 0.3)"
+          ]
+        },
+        exit: {
+          opacity: 0,
+          scale: 1.2,
+          filter: "blur(2px) brightness(0.3)",
+          transition: { duration: 0.12 }
+        },
+        transition: { type: "tween" as const, duration: 0.55, ease: "easeOut" }
+      };
     default:
       return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.12 } };
   }

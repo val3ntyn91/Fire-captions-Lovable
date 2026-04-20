@@ -17,7 +17,7 @@ const AUTO_STYLES: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
-  "spin-in", "elastic", "fade-scale", "stomp",
+  "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
 ];
 
 const ALL_FONTS: FontChoice[] = [

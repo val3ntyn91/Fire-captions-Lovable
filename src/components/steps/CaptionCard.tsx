@@ -21,6 +21,7 @@ const STYLE_OPTIONS: { value: StylePreset; label: string }[] = [
   { value: "elastic", label: "Elastic" },
   { value: "fade-scale", label: "Fade" },
   { value: "stomp", label: "Stomp" },
+  { value: "electric-surge", label: "Electric" },
 ];
 
 const FONT_OPTIONS: { value: FontChoice; label: string }[] = [
