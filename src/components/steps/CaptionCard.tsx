@@ -22,6 +22,11 @@ const STYLE_OPTIONS: { value: StylePreset; label: string }[] = [
   { value: "fade-scale", label: "Fade" },
   { value: "stomp", label: "Stomp" },
   { value: "electric-surge", label: "Electric" },
+  { value: "inferno-blaze", label: "Inferno" },
+  { value: "frost-shatter", label: "Frost" },
+  { value: "neon-flare", label: "Flare" },
+  { value: "shockwave", label: "Shockwave" },
+  { value: "plasma-burst", label: "Plasma" },
 ];
 
 const FONT_OPTIONS: { value: FontChoice; label: string }[] = [

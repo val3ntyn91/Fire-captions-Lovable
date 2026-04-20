@@ -18,6 +18,7 @@ const ALL_STYLE_OPTIONS: StylePreset[] = [
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
   "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
+  "inferno-blaze", "frost-shatter", "neon-flare", "shockwave", "plasma-burst",
 ];
 
 const ALL_COLORS = [
@@ -195,6 +196,132 @@ function getMotionProps(style: string) {
           transition: { duration: 0.12 }
         },
         transition: { type: "tween" as const, duration: 0.55, ease: "easeOut" }
+      };
+    case "inferno-blaze":
+      return {
+        initial: { opacity: 0, scale: 0.3, y: -30, rotate: -15 },
+        animate: {
+          opacity: [0, 0.4, 1, 0.98, 1],
+          scale: [0.3, 1.4, 0.92, 1.1, 1],
+          y: [-30, 10, -4, 3, 0],
+          rotate: [-15, 5, -2, 1, 0],
+          filter: [
+            "blur(0px) brightness(0.4) hue-rotate(-10deg)",
+            "blur(3px) brightness(2.8) hue-rotate(20deg)",
+            "blur(1px) brightness(1.2) hue-rotate(5deg)",
+            "blur(2px) brightness(2.4) hue-rotate(15deg)",
+            "blur(0px) brightness(1) hue-rotate(0deg)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 107, 53, 0)",
+            "0px 0px 25px rgba(255, 107, 53, 1), 0px 0px 50px rgba(255, 69, 0, 0.8)",
+            "0px 0px 15px rgba(255, 107, 53, 0.8), inset 0px 0px 20px rgba(255, 200, 50, 0.4)",
+            "0px 0px 35px rgba(255, 107, 53, 1), 0px 0px 70px rgba(255, 69, 0, 0.6)",
+            "0px 0px 20px rgba(255, 107, 53, 0.8), inset 0px 0px 15px rgba(255, 140, 0, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.3, filter: "blur(3px) brightness(0.2) hue-rotate(30deg)", transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5, ease: "easeOut" }
+      };
+    case "frost-shatter":
+      return {
+        initial: { opacity: 0, scale: 0.2, y: 25 },
+        animate: {
+          opacity: [0, 0.2, 1, 0.96, 1],
+          scale: [0.2, 1.25, 0.98, 1.06, 1],
+          y: [25, -8, 4, -1, 0],
+          filter: [
+            "blur(1px) brightness(0.6) saturate(0.5)",
+            "blur(2px) brightness(1.9) saturate(1.2)",
+            "blur(0px) brightness(1.1) saturate(1)",
+            "blur(1px) brightness(1.7) saturate(1.1)",
+            "blur(0px) brightness(1) saturate(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(0, 200, 255, 0)",
+            "0px 0px 20px rgba(100, 220, 255, 1), 0px 0px 40px rgba(0, 150, 255, 0.7)",
+            "0px 0px 15px rgba(100, 200, 255, 0.9), inset 0px 0px 20px rgba(150, 230, 255, 0.5)",
+            "0px 0px 30px rgba(100, 220, 255, 1), 0px 0px 60px rgba(0, 180, 255, 0.6)",
+            "0px 0px 18px rgba(100, 200, 255, 0.8), inset 0px 0px 12px rgba(150, 220, 255, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 0.8, filter: "blur(2px) brightness(0.4)", transition: { duration: 0.12 } },
+        transition: { type: "tween" as const, duration: 0.52, ease: "easeOut" }
+      };
+    case "neon-flare":
+      return {
+        initial: { opacity: 0, scale: 0.5, x: -30 },
+        animate: {
+          opacity: [0, 0.2, 1, 0.94, 1],
+          scale: [0.5, 1.15, 0.96, 1.05, 1],
+          x: [-30, 12, -2, 1, 0],
+          filter: [
+            "blur(0px) brightness(0.3) contrast(0.8)",
+            "blur(1px) brightness(2.5) contrast(2)",
+            "blur(0px) brightness(1.3) contrast(1.2)",
+            "blur(1px) brightness(2.2) contrast(1.8)",
+            "blur(0px) brightness(1) contrast(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 0, 200, 0)",
+            "0px 0px 25px rgba(255, 0, 150, 1), 0px 0px 40px rgba(255, 100, 255, 0.8)",
+            "0px 0px 15px rgba(200, 50, 255, 0.8), inset 0px 0px 18px rgba(255, 100, 255, 0.4)",
+            "0px 0px 35px rgba(255, 50, 200, 1), 0px 0px 65px rgba(255, 100, 255, 0.6)",
+            "0px 0px 20px rgba(200, 50, 255, 0.8), inset 0px 0px 14px rgba(255, 100, 255, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.2, filter: "blur(2px) brightness(0.2)", transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.48, ease: "easeOut" }
+      };
+    case "shockwave":
+      return {
+        initial: { opacity: 0, scale: 1.5, y: 0 },
+        animate: {
+          opacity: [0, 0.5, 1, 0.97, 1],
+          scale: [1.5, 0.85, 1.02, 0.98, 1],
+          y: [0, -15, 5, -2, 0],
+          filter: [
+            "blur(3px) brightness(0.7)",
+            "blur(1px) brightness(2.3)",
+            "blur(0px) brightness(1.1)",
+            "blur(1px) brightness(2)",
+            "blur(0px) brightness(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 255, 255, 0)",
+            "0px 0px 30px rgba(255, 255, 255, 1), 0px 0px 60px rgba(200, 200, 255, 0.7)",
+            "0px 0px 15px rgba(200, 200, 255, 0.9), inset 0px 0px 25px rgba(255, 255, 200, 0.4)",
+            "0px 0px 40px rgba(255, 255, 255, 1), 0px 0px 80px rgba(150, 150, 255, 0.6)",
+            "0px 0px 22px rgba(200, 200, 255, 0.8), inset 0px 0px 18px rgba(255, 255, 150, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 0.7, filter: "blur(3px) brightness(0.2)", transition: { duration: 0.11 } },
+        transition: { type: "tween" as const, duration: 0.54, ease: "easeOut" }
+      };
+    case "plasma-burst":
+      return {
+        initial: { opacity: 0, scale: 0.35, rotate: 20 },
+        animate: {
+          opacity: [0, 0.35, 1, 0.96, 1],
+          scale: [0.35, 1.35, 0.94, 1.09, 1],
+          rotate: [20, -10, 3, -1, 0],
+          filter: [
+            "blur(1px) brightness(0.4) saturate(1.5)",
+            "blur(2px) brightness(2.6) saturate(2)",
+            "blur(0px) brightness(1.2) saturate(1.3)",
+            "blur(1px) brightness(2.3) saturate(1.8)",
+            "blur(0px) brightness(1) saturate(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(200, 0, 255, 0)",
+            "0px 0px 22px rgba(200, 100, 255, 1), 0px 0px 45px rgba(150, 50, 255, 0.8)",
+            "0px 0px 15px rgba(180, 100, 255, 0.9), inset 0px 0px 22px rgba(200, 150, 255, 0.5)",
+            "0px 0px 32px rgba(200, 100, 255, 1), 0px 0px 65px rgba(150, 50, 255, 0.7)",
+            "0px 0px 18px rgba(180, 100, 255, 0.85), inset 0px 0px 16px rgba(200, 150, 255, 0.35)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.25, filter: "blur(2px) brightness(0.25)", transition: { duration: 0.11 } },
+        transition: { type: "tween" as const, duration: 0.56, ease: "easeOut" }
       };
     default:
       return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.12 } };

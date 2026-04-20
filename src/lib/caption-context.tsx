@@ -17,7 +17,12 @@ export type StylePreset =
   | "elastic"
   | "fade-scale"
   | "stomp"
-  | "electric-surge";
+  | "electric-surge"
+  | "inferno-blaze"
+  | "frost-shatter"
+  | "neon-flare"
+  | "shockwave"
+  | "plasma-burst";
 
 export type FontChoice =
   | "russo-one"
