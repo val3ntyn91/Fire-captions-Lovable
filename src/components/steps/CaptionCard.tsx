@@ -266,12 +266,19 @@ export function CaptionCard({
                             caption.color === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
+                          title="Text color"
                         />
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Highlight Color</label>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Highlight/Glow Color
+                      {caption.outline && <span className="ml-1 text-primary text-[8px]">✓ ACTIVE</span>}
+                    </label>
+                    <p className="mb-2 text-[8px] text-muted-foreground italic">
+                      {caption.outline ? "Applied to glow effects (flicker, neon, glitch styles)" : "Enable 'Outline' in Options to use"}
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {COLOR_PALETTE.map((c) => (
                         <button
@@ -281,6 +288,7 @@ export function CaptionCard({
                             caption.highlightColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
+                          title="Highlight/glow color"
                         />
                       ))}
                     </div>
@@ -289,13 +297,23 @@ export function CaptionCard({
               )}
 
               {expandedSection === "options" && (
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Capitalize</label>
-                    <Switch
-                      checked={caption.capitalize}
-                      onCheckedChange={(checked) => onUpdate({ capitalize: checked })}
-                    />
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Capitalize</label>
+                      <Switch
+                        checked={caption.capitalize}
+                        onCheckedChange={(checked) => onUpdate({ capitalize: checked })}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Outline/Glow</label>
+                      <Switch
+                        checked={caption.outline}
+                        onCheckedChange={(checked) => onUpdate({ outline: checked })}
+                      />
+                      <p className="text-[8px] text-muted-foreground">Enables highlight color effect</p>
+                    </div>
                   </div>
                   <div>
                     <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
