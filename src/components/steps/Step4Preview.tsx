@@ -395,15 +395,27 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   // Use highlight color for glow effects when outline is enabled
   const glowColor = cap.outline ? cap.highlightColor : cap.color;
 
-  const textShadow = isFlicker
-    ? `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${glowColor}`
-    : isTypewriter
-    ? `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px rgba(0,230,255,0.35)`
-    : isNeon
-    ? `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
-    : isGlitch
-    ? `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
-    : `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
+  // Build text shadow with dynamic glow color based on outline setting
+  let textShadow: string;
+
+  if (isFlicker) {
+    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${glowColor}`;
+  } else if (isTypewriter) {
+    const typewriterGlow = cap.outline ? glowColor : "rgba(0,230,255,0.35)";
+    textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px ${typewriterGlow}`;
+  } else if (isNeon) {
+    textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+  } else if (isGlitch) {
+    // Glitch has distinct colors but add glow if outline enabled
+    const glitchShadow = cap.outline ? `, 0 0 18px ${glowColor}` : "";
+    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000${glitchShadow}`;
+  } else {
+    // Default shadow with dynamic glow color
+    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
+    if (cap.outline) {
+      textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
+    }
+  }
 
   const motionProps = getMotionProps(cap.style);
 
