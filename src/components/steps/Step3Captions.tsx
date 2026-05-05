@@ -13,6 +13,7 @@ const AUTO_STYLES: StylePreset[] = [
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
   "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
+  "inferno-blaze", "frost-shatter", "neon-flare", "shockwave", "plasma-burst",
 ];
 
 const ALL_FONTS: FontChoice[] = [
