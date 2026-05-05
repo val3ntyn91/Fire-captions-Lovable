@@ -4,45 +4,45 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
 
-const STYLE_OPTIONS: { value: StylePreset; label: string }[] = [
-  { value: "bold-pop", label: "Bold Pop" },
-  { value: "karaoke", label: "Karaoke" },
-  { value: "typewriter", label: "Typewriter" },
-  { value: "slide-in", label: "Slide In" },
-  { value: "zoom-pulse", label: "Zoom" },
-  { value: "energetic-flicker", label: "Flicker" },
-  { value: "shake", label: "Shake" },
-  { value: "clean-modern", label: "Clean" },
-  { value: "bounce-drop", label: "Bounce" },
-  { value: "glitch", label: "Glitch" },
-  { value: "wave", label: "Wave" },
-  { value: "neon-glow", label: "Neon" },
-  { value: "spin-in", label: "Spin" },
-  { value: "elastic", label: "Elastic" },
-  { value: "fade-scale", label: "Fade" },
-  { value: "stomp", label: "Stomp" },
-  { value: "electric-surge", label: "Electric" },
-  { value: "inferno-blaze", label: "Inferno" },
-  { value: "frost-shatter", label: "Frost" },
-  { value: "neon-flare", label: "Flare" },
-  { value: "shockwave", label: "Shockwave" },
-  { value: "plasma-burst", label: "Plasma" },
+const STYLE_OPTIONS: { value: StylePreset; label: string; emoji: string }[] = [
+  { value: "bold-pop", label: "Bold Pop", emoji: "💥" },
+  { value: "karaoke", label: "Karaoke", emoji: "🎤" },
+  { value: "typewriter", label: "Typewriter", emoji: "⌨️" },
+  { value: "slide-in", label: "Slide In", emoji: "➡️" },
+  { value: "zoom-pulse", label: "Zoom", emoji: "🔍" },
+  { value: "energetic-flicker", label: "Flicker", emoji: "✨" },
+  { value: "shake", label: "Shake", emoji: "📳" },
+  { value: "clean-modern", label: "Clean", emoji: "✓" },
+  { value: "bounce-drop", label: "Bounce", emoji: "⬇️" },
+  { value: "glitch", label: "Glitch", emoji: "📡" },
+  { value: "wave", label: "Wave", emoji: "〰️" },
+  { value: "neon-glow", label: "Neon", emoji: "💡" },
+  { value: "spin-in", label: "Spin", emoji: "🌀" },
+  { value: "elastic", label: "Elastic", emoji: "🪀" },
+  { value: "fade-scale", label: "Fade", emoji: "👻" },
+  { value: "stomp", label: "Stomp", emoji: "🦶" },
+  { value: "electric-surge", label: "Electric", emoji: "⚡" },
+  { value: "inferno-blaze", label: "Inferno", emoji: "🔥" },
+  { value: "frost-shatter", label: "Frost", emoji: "❄️" },
+  { value: "neon-flare", label: "Flare", emoji: "💜" },
+  { value: "shockwave", label: "Shockwave", emoji: "💢" },
+  { value: "plasma-burst", label: "Plasma", emoji: "🌌" },
 ];
 
-const FONT_OPTIONS: { value: FontChoice; label: string }[] = [
-  { value: "russo-one", label: "Russo One" },
-  { value: "bebas-neue", label: "Bebas Neue" },
-  { value: "anton", label: "Anton" },
-  { value: "bangers", label: "Bangers" },
-  { value: "oswald", label: "Oswald" },
-  { value: "permanent-marker", label: "Marker" },
-  { value: "inter", label: "Inter" },
-  { value: "righteous", label: "Righteous" },
-  { value: "bungee", label: "Bungee" },
-  { value: "passion-one", label: "Passion" },
-  { value: "black-ops-one", label: "Black Ops" },
-  { value: "alfa-slab", label: "Alfa Slab" },
-  { value: "monoton", label: "Monoton" },
+const FONT_OPTIONS: { value: FontChoice; label: string; css: string }[] = [
+  { value: "russo-one", label: "Russo One", css: "'Russo One', sans-serif" },
+  { value: "bebas-neue", label: "Bebas Neue", css: "'Bebas Neue', cursive" },
+  { value: "anton", label: "Anton", css: "'Anton', sans-serif" },
+  { value: "bangers", label: "Bangers", css: "'Bangers', cursive" },
+  { value: "oswald", label: "Oswald", css: "'Oswald', sans-serif" },
+  { value: "permanent-marker", label: "Marker", css: "'Permanent Marker', cursive" },
+  { value: "inter", label: "Inter", css: "Inter, sans-serif" },
+  { value: "righteous", label: "Righteous", css: "'Righteous', cursive" },
+  { value: "bungee", label: "Bungee", css: "'Bungee', cursive" },
+  { value: "passion-one", label: "Passion", css: "'Passion One', cursive" },
+  { value: "black-ops-one", label: "Black Ops", css: "'Black Ops One', cursive" },
+  { value: "alfa-slab", label: "Alfa Slab", css: "'Alfa Slab One', cursive" },
+  { value: "monoton", label: "Monoton", css: "'Monoton', cursive" },
 ];
 
 const COLOR_PALETTE = [
@@ -57,8 +57,16 @@ function getStyleLabel(style: StylePreset): string {
   return STYLE_OPTIONS.find(s => s.value === style)?.label ?? style;
 }
 
+function getStyleEmoji(style: StylePreset): string {
+  return STYLE_OPTIONS.find(s => s.value === style)?.emoji ?? "✨";
+}
+
 function getFontLabel(font: FontChoice): string {
   return FONT_OPTIONS.find(f => f.value === font)?.label ?? font;
+}
+
+function getFontCSS(font: FontChoice): string {
+  return FONT_OPTIONS.find(f => f.value === font)?.css ?? "Inter, sans-serif";
 }
 
 interface CaptionCardProps {
@@ -144,19 +152,21 @@ export function CaptionCard({
               : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("animation"); }}
+          title={getStyleLabel(caption.style)}
         >
-          <Sparkles className="h-2.5 w-2.5" />
+          <span className="text-[11px]">{STYLE_OPTIONS.find(s => s.value === caption.style)?.emoji || "✨"}</span>
           {getStyleLabel(caption.style)}
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
             expandedSection === "font"
               ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
               : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
           }`}
           onClick={(e) => { e.stopPropagation(); toggleSection("font"); }}
+          style={{ fontFamily: FONT_OPTIONS.find(f => f.value === caption.fontFamily)?.css }}
+          title={getFontLabel(caption.fontFamily)}
         >
-          <Type className="h-2.5 w-2.5" />
           {getFontLabel(caption.fontFamily)}
         </span>
         <span
@@ -205,13 +215,15 @@ export function CaptionCard({
                       <button
                         key={s.value}
                         onClick={() => onUpdate({ style: s.value })}
-                        className={`rounded-md px-2 py-1 text-[10px] font-bold transition-all ${
+                        className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-bold transition-all ${
                           caption.style === s.value
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground shadow-md ring-1 ring-primary/50"
                             : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
                         }`}
+                        title={s.label}
                       >
-                        {s.label}
+                        <span className="text-sm">{s.emoji}</span>
+                        <span>{s.label}</span>
                       </button>
                     ))}
                   </div>
@@ -226,11 +238,13 @@ export function CaptionCard({
                       <button
                         key={f.value}
                         onClick={() => onUpdate({ fontFamily: f.value })}
-                        className={`rounded-md px-2 py-1 text-[10px] font-bold transition-all ${
+                        style={{ fontFamily: f.css }}
+                        className={`rounded-md px-3 py-1.5 text-[11px] font-bold transition-all ${
                           caption.fontFamily === f.value
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground shadow-md ring-1 ring-primary/50"
                             : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
                         }`}
+                        title={f.label}
                       >
                         {f.label}
                       </button>
