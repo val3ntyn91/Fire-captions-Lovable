@@ -393,24 +393,34 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
 
   // Use highlight color for glow effects when outline is enabled
-  const glowColor = cap.outline ? cap.highlightColor : cap.color;
+  const glowColor = cap.highlightColor;
 
-  // Build text shadow with dynamic glow color based on outline setting
+  // Build text shadow - outline toggle controls whether glow is applied
   let textShadow: string;
 
   if (isFlicker) {
-    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${glowColor}`;
+    // Flicker: always has glow effect in shadow, outline controls which color
+    const flickerGlow = cap.outline ? glowColor : cap.color;
+    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${flickerGlow}`;
   } else if (isTypewriter) {
-    const typewriterGlow = cap.outline ? glowColor : "rgba(0,230,255,0.35)";
-    textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px ${typewriterGlow}`;
+    // Typewriter: outline controls glow color (highlight vs none)
+    const typewriterGlow = cap.outline ? glowColor : "transparent";
+    textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
   } else if (isNeon) {
-    textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+    // Neon: outline controls whether glowing rings appear
+    if (cap.outline) {
+      textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+    } else {
+      textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+    }
   } else if (isGlitch) {
-    // Glitch has distinct colors but add glow if outline enabled
-    const glitchShadow = cap.outline ? `, 0 0 18px ${glowColor}` : "";
-    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000${glitchShadow}`;
+    // Glitch: outline controls additional glow layer
+    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+    if (cap.outline) {
+      textShadow += `, 0 0 18px ${glowColor}`;
+    }
   } else {
-    // Default shadow with dynamic glow color
+    // Default shadow: outline controls whether glow/highlight is added
     textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
     if (cap.outline) {
       textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
