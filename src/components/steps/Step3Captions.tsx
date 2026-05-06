@@ -71,6 +71,7 @@ export function Step3Captions() {
     highlightColor: randomFrom(ALL_COLORS),
     fontSize: 20,
     outline: true,
+    outlineColor: "#000000",
     posX: 50,
     posY: 75,
     wordDuration: 1.2,

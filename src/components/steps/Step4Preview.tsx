@@ -394,6 +394,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 
   // Use highlight color for glow effects when outline is enabled
   const glowColor = cap.highlightColor;
+  const outlineColor = cap.outlineColor || "#000000";
 
   // Build text shadow - outline toggle controls whether glow is applied
   let textShadow: string;
@@ -401,27 +402,27 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   if (isFlicker) {
     // Flicker: always has glow effect in shadow, outline controls which color
     const flickerGlow = cap.outline ? glowColor : cap.color;
-    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${flickerGlow}`;
+    textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 0 22px ${flickerGlow}`;
   } else if (isTypewriter) {
     // Typewriter: outline controls glow color (highlight vs none)
     const typewriterGlow = cap.outline ? glowColor : "transparent";
-    textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
+    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
   } else if (isNeon) {
     // Neon: outline controls whether glowing rings appear
     if (cap.outline) {
-      textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+      textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
     } else {
-      textShadow = `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+      textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
     }
   } else if (isGlitch) {
     // Glitch: outline controls additional glow layer
-    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`;
+    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
     if (cap.outline) {
       textShadow += `, 0 0 18px ${glowColor}`;
     }
   } else {
     // Default shadow: outline controls whether glow/highlight is added
-    textShadow = `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
+    textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 3px 18px rgba(0,0,0,0.9)`;
     if (cap.outline) {
       textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
     }
