@@ -340,6 +340,7 @@ function arePropsEqual(prevProps: any, nextProps: any) {
     prevProps.cap.fontFamily === nextProps.cap.fontFamily &&
     prevProps.cap.color === nextProps.cap.color &&
     prevProps.cap.highlightColor === nextProps.cap.highlightColor &&
+    prevProps.cap.outlineColor === nextProps.cap.outlineColor &&
     prevProps.cap.fontSize === nextProps.cap.fontSize &&
     prevProps.cap.outline === nextProps.cap.outline &&
     prevProps.cap.posX === nextProps.cap.posX &&
@@ -451,10 +452,13 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         const rect = parent.getBoundingClientRect();
         const el = containerRef.current!;
         const elRect = el.getBoundingClientRect();
-        const centerX = elRect.left + elRect.width / 2 - rect.left;
-        const centerY = elRect.top + elRect.height / 2 - rect.top;
-        const newPosX = clamp((centerX / rect.width) * 100, 5, 95);
-        const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
+        // Element is positioned with transform: translateX(-50%) translateY(-50%)
+        // So its visual center is at (elRect.left + elRect.width/2, elRect.top + elRect.height/2)
+        // But we need the position relative to parent
+        const visualCenterX = elRect.left + elRect.width / 2 - rect.left;
+        const visualCenterY = elRect.top + elRect.height / 2 - rect.top;
+        const newPosX = clamp((visualCenterX / rect.width) * 100, 5, 95);
+        const newPosY = clamp((visualCenterY / rect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {

@@ -293,6 +293,23 @@ export function CaptionCard({
                       ))}
                     </div>
                   </div>
+                  <div>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline Color</label>
+                    <p className="mb-2 text-[8px] text-muted-foreground italic">Color of text outline/stroke</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {COLOR_PALETTE.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => onUpdate({ outlineColor: c })}
+                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
+                            caption.outlineColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
+                          }`}
+                          style={{ backgroundColor: c }}
+                          title="Font outline color"
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
