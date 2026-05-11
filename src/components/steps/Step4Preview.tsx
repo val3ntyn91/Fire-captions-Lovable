@@ -363,6 +363,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
+  const startPosRef = useRef({ x: 0, y: 0 });
 
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
@@ -443,6 +444,8 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
       dragElastic={0}
       onDragStart={() => {
         isDraggingRef.current = true;
+        // Store the starting position
+        startPosRef.current = { x: usePosX, y: usePosY };
         onDragStart();
       }}
       onDragEnd={(_, info) => {
@@ -460,9 +463,9 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         const offsetPercentX = (offsetX / rect.width) * 100;
         const offsetPercentY = (offsetY / rect.height) * 100;
 
-        // Add offset to current position
-        const newPosX = clamp(usePosX + offsetPercentX, 5, 95);
-        const newPosY = clamp(usePosY + offsetPercentY, 5, 95);
+        // Add offset to starting position (not current, to avoid accumulated errors)
+        const newPosX = clamp(startPosRef.current.x + offsetPercentX, 5, 95);
+        const newPosY = clamp(startPosRef.current.y + offsetPercentY, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
