@@ -24,6 +24,8 @@ export type StylePreset =
   | "shockwave"
   | "plasma-burst";
 
+export type VFXEffect = "none" | "lightning" | "flames" | "smoke" | "sparks" | "frost-particles";
+
 export type FontChoice =
   | "russo-one"
   | "bebas-neue"
@@ -56,6 +58,7 @@ export interface CaptionSegment {
   wordDuration: number | null;
   groupId: string | null;
   capitalize: boolean;
+  vfxEffect: VFXEffect;
 }
 
 export interface VideoSegment {

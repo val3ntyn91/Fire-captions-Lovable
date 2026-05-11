@@ -4,6 +4,7 @@ import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as 
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
+import { VFXLayer } from "@/components/VFXLayer";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
@@ -341,6 +342,7 @@ function arePropsEqual(prevProps: any, nextProps: any) {
     prevProps.cap.color === nextProps.cap.color &&
     prevProps.cap.highlightColor === nextProps.cap.highlightColor &&
     prevProps.cap.outlineColor === nextProps.cap.outlineColor &&
+    prevProps.cap.vfxEffect === nextProps.cap.vfxEffect &&
     prevProps.cap.fontSize === nextProps.cap.fontSize &&
     prevProps.cap.outline === nextProps.cap.outline &&
     prevProps.cap.posX === nextProps.cap.posX &&
@@ -495,6 +497,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
       </motion.div>
+      <VFXLayer effect={cap.vfxEffect} isActive={currentTime >= cap.start && currentTime <= cap.end} />
       {isSelected && (
         <div className="absolute -top-5 left-1/2 -translate-x-1/2 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold text-primary-foreground whitespace-nowrap">
           Drag to move

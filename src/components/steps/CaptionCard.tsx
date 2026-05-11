@@ -1,8 +1,9 @@
 import { type CaptionSegment, type StylePreset, type FontChoice } from "@/lib/caption-context";
-import { Trash2, ChevronDown, Type, Palette, Sparkles, Settings2 } from "lucide-react";
+import { Trash2, ChevronDown, Type, Palette, Sparkles, Settings2, Zap } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
+import { type VFXEffect } from "@/lib/caption-context";
 
 const STYLE_OPTIONS: { value: StylePreset; label: string; emoji: string }[] = [
   { value: "bold-pop", label: "Bold Pop", emoji: "💥" },
@@ -51,7 +52,16 @@ const COLOR_PALETTE = [
   "#FACC15", "#14B8A6", "#000000", "#EC4899",
 ];
 
-type ExpandedSection = "animation" | "font" | "colors" | "options" | null;
+const VFX_OPTIONS: { value: VFXEffect; label: string; emoji: string }[] = [
+  { value: "none", label: "None", emoji: "○" },
+  { value: "lightning", label: "Lightning", emoji: "⚡" },
+  { value: "flames", label: "Flames", emoji: "🔥" },
+  { value: "smoke", label: "Smoke", emoji: "💨" },
+  { value: "sparks", label: "Sparks", emoji: "✨" },
+  { value: "frost-particles", label: "Frost", emoji: "❄️" },
+];
+
+type ExpandedSection = "animation" | "font" | "colors" | "options" | "vfx" | null;
 
 function getStyleLabel(style: StylePreset): string {
   return STYLE_OPTIONS.find(s => s.value === style)?.label ?? style;
@@ -194,6 +204,19 @@ export function CaptionCard({
           <Settings2 className="h-2.5 w-2.5" />
           {caption.fontSize}px
         </span>
+        {caption.vfxEffect !== "none" && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition-all duration-300 ease-in-out cursor-pointer ${
+              expandedSection === "vfx"
+                ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm scale-105"
+                : "bg-secondary/80 text-muted-foreground hover:bg-gradient-to-br hover:from-primary/20 hover:to-primary/10 hover:text-primary hover:scale-105 hover:shadow-sm"
+            }`}
+            onClick={(e) => { e.stopPropagation(); toggleSection("vfx"); }}
+          >
+            <Zap className="h-2.5 w-2.5" />
+            {VFX_OPTIONS.find(v => v.value === caption.vfxEffect)?.emoji} {VFX_OPTIONS.find(v => v.value === caption.vfxEffect)?.label}
+          </span>
+        )}
       </div>
 
       {/* Expandable settings sections */}
@@ -354,6 +377,30 @@ export function CaptionCard({
                       className="mt-1 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
                     />
                   </div>
+                </div>
+              )}
+
+              {expandedSection === "vfx" && (
+                <div>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">VFX Effect</label>
+                  <div className="flex flex-wrap gap-1">
+                    {VFX_OPTIONS.map((v) => (
+                      <button
+                        key={v.value}
+                        onClick={() => onUpdate({ vfxEffect: v.value })}
+                        className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-bold transition-all ${
+                          caption.vfxEffect === v.value
+                            ? "bg-primary text-primary-foreground shadow-md ring-1 ring-primary/50"
+                            : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                        }`}
+                        title={v.label}
+                      >
+                        <span className="text-sm">{v.emoji}</span>
+                        <span>{v.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[8px] text-muted-foreground">Visual effects layer on top of the caption animation</p>
                 </div>
               )}
             </div>
