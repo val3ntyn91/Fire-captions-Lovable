@@ -450,15 +450,19 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         const parent = containerRef.current?.parentElement;
         if (!parent) return;
         const rect = parent.getBoundingClientRect();
-        const el = containerRef.current!;
-        const elRect = el.getBoundingClientRect();
-        // Element is positioned with transform: translateX(-50%) translateY(-50%)
-        // So its visual center is at (elRect.left + elRect.width/2, elRect.top + elRect.height/2)
-        // But we need the position relative to parent
-        const visualCenterX = elRect.left + elRect.width / 2 - rect.left;
-        const visualCenterY = elRect.top + elRect.height / 2 - rect.top;
-        const newPosX = clamp((visualCenterX / rect.width) * 100, 5, 95);
-        const newPosY = clamp((visualCenterY / rect.height) * 100, 5, 95);
+
+        // Use the drag offset (in pixels) to calculate new position
+        // info.offset gives us the total pixels moved during this drag
+        const offsetX = info.offset.x;
+        const offsetY = info.offset.y;
+
+        // Convert pixel offset to percentage based on parent dimensions
+        const offsetPercentX = (offsetX / rect.width) * 100;
+        const offsetPercentY = (offsetY / rect.height) * 100;
+
+        // Add offset to current position
+        const newPosX = clamp(usePosX + offsetPercentX, 5, 95);
+        const newPosY = clamp(usePosY + offsetPercentY, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
