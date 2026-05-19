@@ -446,7 +446,6 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
       dragElastic={0}
       onDragStart={() => {
         isDraggingRef.current = true;
-        // Store the starting position
         startPosRef.current = { x: usePosX, y: usePosY };
         onDragStart();
       }}
@@ -454,20 +453,23 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         isDraggingRef.current = false;
         const parent = containerRef.current?.parentElement;
         if (!parent) return;
-        const rect = parent.getBoundingClientRect();
 
-        // Use the drag offset (in pixels) to calculate new position
-        // info.offset gives us the total pixels moved during this drag
-        const offsetX = info.offset.x;
-        const offsetY = info.offset.y;
+        const parentRect = parent.getBoundingClientRect();
+        const elementRect = containerRef.current?.getBoundingClientRect();
+        if (!elementRect) return;
 
-        // Convert pixel offset to percentage based on parent dimensions
-        const offsetPercentX = (offsetX / rect.width) * 100;
-        const offsetPercentY = (offsetY / rect.height) * 100;
+        // Get the pointer position in screen space
+        // Calculate element center in screen space after drag
+        const elementCenterX = elementRect.left + elementRect.width / 2;
+        const elementCenterY = elementRect.top + elementRect.height / 2;
 
-        // Add offset to starting position (not current, to avoid accumulated errors)
-        const newPosX = clamp(startPosRef.current.x + offsetPercentX, 5, 95);
-        const newPosY = clamp(startPosRef.current.y + offsetPercentY, 5, 95);
+        // Convert to percentage relative to parent
+        const relativeX = elementCenterX - parentRect.left;
+        const relativeY = elementCenterY - parentRect.top;
+
+        const newPosX = clamp((relativeX / parentRect.width) * 100, 5, 95);
+        const newPosY = clamp((relativeY / parentRect.height) * 100, 5, 95);
+
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
