@@ -16,7 +16,15 @@ export type StylePreset =
   | "spin-in"
   | "elastic"
   | "fade-scale"
-  | "stomp";
+  | "stomp"
+  | "electric-surge"
+  | "inferno-blaze"
+  | "frost-shatter"
+  | "neon-flare"
+  | "shockwave"
+  | "plasma-burst";
+
+export type VFXEffect = "none" | "lightning" | "flames" | "smoke" | "sparks" | "frost-particles";
 
 export type FontChoice =
   | "russo-one"
@@ -44,11 +52,13 @@ export interface CaptionSegment {
   highlightColor: string;
   fontSize: number;
   outline: boolean;
+  outlineColor: string;
   posX: number;
   posY: number;
   wordDuration: number | null;
   groupId: string | null;
   capitalize: boolean;
+  vfxEffect: VFXEffect;
 }
 
 export interface VideoSegment {

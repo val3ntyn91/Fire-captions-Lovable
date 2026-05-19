@@ -4,6 +4,7 @@ import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as 
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
+import { VFXLayer } from "@/components/VFXLayer";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
@@ -17,7 +18,8 @@ const ALL_STYLE_OPTIONS: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
-  "spin-in", "elastic", "fade-scale", "stomp",
+  "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
+  "inferno-blaze", "frost-shatter", "neon-flare", "shockwave", "plasma-burst",
 ];
 
 const ALL_COLORS = [
@@ -166,6 +168,162 @@ function getMotionProps(style: string) {
       return { initial: { opacity: 0, scale: 1.4 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } }, transition: { type: "tween" as const, duration: 0.35 } };
     case "stomp":
       return { initial: { scale: 3, opacity: 0 }, animate: { scale: [3, 0.9, 1.05, 1], opacity: 1 }, exit: { scale: 0.5, opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.25 } };
+    case "electric-surge":
+      return {
+        initial: { opacity: 0, scale: 0.4, y: -20 },
+        animate: {
+          opacity: [0, 0.3, 1, 0.95, 1],
+          scale: [0.4, 1.3, 0.95, 1.08, 1],
+          y: [-20, 8, -3, 2, 0],
+          filter: [
+            "blur(0px) brightness(0.5)",
+            "blur(2px) brightness(2.2)",
+            "blur(0px) brightness(1)",
+            "blur(1px) brightness(1.8)",
+            "blur(0px) brightness(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(0, 229, 255, 0)",
+            "0px 0px 20px rgba(0, 229, 255, 1), 0px 0px 40px rgba(0, 229, 255, 0.6)",
+            "0px 0px 10px rgba(0, 229, 255, 0.8), inset 0px 0px 15px rgba(0, 229, 255, 0.4)",
+            "0px 0px 30px rgba(0, 229, 255, 1), 0px 0px 60px rgba(0, 229, 255, 0.5)",
+            "0px 0px 15px rgba(0, 229, 255, 0.8), inset 0px 0px 10px rgba(0, 229, 255, 0.3)"
+          ]
+        },
+        exit: {
+          opacity: 0,
+          scale: 1.2,
+          filter: "blur(2px) brightness(0.3)",
+          transition: { duration: 0.12 }
+        },
+        transition: { type: "tween" as const, duration: 0.55, ease: "easeOut" }
+      };
+    case "inferno-blaze":
+      return {
+        initial: { opacity: 0, scale: 0.3, y: -30, rotate: -15 },
+        animate: {
+          opacity: [0, 0.4, 1, 0.98, 1],
+          scale: [0.3, 1.4, 0.92, 1.1, 1],
+          y: [-30, 10, -4, 3, 0],
+          rotate: [-15, 5, -2, 1, 0],
+          filter: [
+            "blur(0px) brightness(0.4) hue-rotate(-10deg)",
+            "blur(3px) brightness(2.8) hue-rotate(20deg)",
+            "blur(1px) brightness(1.2) hue-rotate(5deg)",
+            "blur(2px) brightness(2.4) hue-rotate(15deg)",
+            "blur(0px) brightness(1) hue-rotate(0deg)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 107, 53, 0)",
+            "0px 0px 25px rgba(255, 107, 53, 1), 0px 0px 50px rgba(255, 69, 0, 0.8)",
+            "0px 0px 15px rgba(255, 107, 53, 0.8), inset 0px 0px 20px rgba(255, 200, 50, 0.4)",
+            "0px 0px 35px rgba(255, 107, 53, 1), 0px 0px 70px rgba(255, 69, 0, 0.6)",
+            "0px 0px 20px rgba(255, 107, 53, 0.8), inset 0px 0px 15px rgba(255, 140, 0, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.3, filter: "blur(3px) brightness(0.2) hue-rotate(30deg)", transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.5, ease: "easeOut" }
+      };
+    case "frost-shatter":
+      return {
+        initial: { opacity: 0, scale: 0.2, y: 25 },
+        animate: {
+          opacity: [0, 0.2, 1, 0.96, 1],
+          scale: [0.2, 1.25, 0.98, 1.06, 1],
+          y: [25, -8, 4, -1, 0],
+          filter: [
+            "blur(1px) brightness(0.6) saturate(0.5)",
+            "blur(2px) brightness(1.9) saturate(1.2)",
+            "blur(0px) brightness(1.1) saturate(1)",
+            "blur(1px) brightness(1.7) saturate(1.1)",
+            "blur(0px) brightness(1) saturate(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(0, 200, 255, 0)",
+            "0px 0px 20px rgba(100, 220, 255, 1), 0px 0px 40px rgba(0, 150, 255, 0.7)",
+            "0px 0px 15px rgba(100, 200, 255, 0.9), inset 0px 0px 20px rgba(150, 230, 255, 0.5)",
+            "0px 0px 30px rgba(100, 220, 255, 1), 0px 0px 60px rgba(0, 180, 255, 0.6)",
+            "0px 0px 18px rgba(100, 200, 255, 0.8), inset 0px 0px 12px rgba(150, 220, 255, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 0.8, filter: "blur(2px) brightness(0.4)", transition: { duration: 0.12 } },
+        transition: { type: "tween" as const, duration: 0.52, ease: "easeOut" }
+      };
+    case "neon-flare":
+      return {
+        initial: { opacity: 0, scale: 0.5, x: -30 },
+        animate: {
+          opacity: [0, 0.2, 1, 0.94, 1],
+          scale: [0.5, 1.15, 0.96, 1.05, 1],
+          x: [-30, 12, -2, 1, 0],
+          filter: [
+            "blur(0px) brightness(0.3) contrast(0.8)",
+            "blur(1px) brightness(2.5) contrast(2)",
+            "blur(0px) brightness(1.3) contrast(1.2)",
+            "blur(1px) brightness(2.2) contrast(1.8)",
+            "blur(0px) brightness(1) contrast(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 0, 200, 0)",
+            "0px 0px 25px rgba(255, 0, 150, 1), 0px 0px 40px rgba(255, 100, 255, 0.8)",
+            "0px 0px 15px rgba(200, 50, 255, 0.8), inset 0px 0px 18px rgba(255, 100, 255, 0.4)",
+            "0px 0px 35px rgba(255, 50, 200, 1), 0px 0px 65px rgba(255, 100, 255, 0.6)",
+            "0px 0px 20px rgba(200, 50, 255, 0.8), inset 0px 0px 14px rgba(255, 100, 255, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.2, filter: "blur(2px) brightness(0.2)", transition: { duration: 0.1 } },
+        transition: { type: "tween" as const, duration: 0.48, ease: "easeOut" }
+      };
+    case "shockwave":
+      return {
+        initial: { opacity: 0, scale: 1.5, y: 0 },
+        animate: {
+          opacity: [0, 0.5, 1, 0.97, 1],
+          scale: [1.5, 0.85, 1.02, 0.98, 1],
+          y: [0, -15, 5, -2, 0],
+          filter: [
+            "blur(3px) brightness(0.7)",
+            "blur(1px) brightness(2.3)",
+            "blur(0px) brightness(1.1)",
+            "blur(1px) brightness(2)",
+            "blur(0px) brightness(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(255, 255, 255, 0)",
+            "0px 0px 30px rgba(255, 255, 255, 1), 0px 0px 60px rgba(200, 200, 255, 0.7)",
+            "0px 0px 15px rgba(200, 200, 255, 0.9), inset 0px 0px 25px rgba(255, 255, 200, 0.4)",
+            "0px 0px 40px rgba(255, 255, 255, 1), 0px 0px 80px rgba(150, 150, 255, 0.6)",
+            "0px 0px 22px rgba(200, 200, 255, 0.8), inset 0px 0px 18px rgba(255, 255, 150, 0.3)"
+          ]
+        },
+        exit: { opacity: 0, scale: 0.7, filter: "blur(3px) brightness(0.2)", transition: { duration: 0.11 } },
+        transition: { type: "tween" as const, duration: 0.54, ease: "easeOut" }
+      };
+    case "plasma-burst":
+      return {
+        initial: { opacity: 0, scale: 0.35, rotate: 20 },
+        animate: {
+          opacity: [0, 0.35, 1, 0.96, 1],
+          scale: [0.35, 1.35, 0.94, 1.09, 1],
+          rotate: [20, -10, 3, -1, 0],
+          filter: [
+            "blur(1px) brightness(0.4) saturate(1.5)",
+            "blur(2px) brightness(2.6) saturate(2)",
+            "blur(0px) brightness(1.2) saturate(1.3)",
+            "blur(1px) brightness(2.3) saturate(1.8)",
+            "blur(0px) brightness(1) saturate(1)"
+          ],
+          textShadow: [
+            "0px 0px 0px rgba(200, 0, 255, 0)",
+            "0px 0px 22px rgba(200, 100, 255, 1), 0px 0px 45px rgba(150, 50, 255, 0.8)",
+            "0px 0px 15px rgba(180, 100, 255, 0.9), inset 0px 0px 22px rgba(200, 150, 255, 0.5)",
+            "0px 0px 32px rgba(200, 100, 255, 1), 0px 0px 65px rgba(150, 50, 255, 0.7)",
+            "0px 0px 18px rgba(180, 100, 255, 0.85), inset 0px 0px 16px rgba(200, 150, 255, 0.35)"
+          ]
+        },
+        exit: { opacity: 0, scale: 1.25, filter: "blur(2px) brightness(0.25)", transition: { duration: 0.11 } },
+        transition: { type: "tween" as const, duration: 0.56, ease: "easeOut" }
+      };
     default:
       return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.08 } }, transition: { type: "tween" as const, duration: 0.12 } };
   }
@@ -183,6 +341,8 @@ function arePropsEqual(prevProps: any, nextProps: any) {
     prevProps.cap.fontFamily === nextProps.cap.fontFamily &&
     prevProps.cap.color === nextProps.cap.color &&
     prevProps.cap.highlightColor === nextProps.cap.highlightColor &&
+    prevProps.cap.outlineColor === nextProps.cap.outlineColor &&
+    prevProps.cap.vfxEffect === nextProps.cap.vfxEffect &&
     prevProps.cap.fontSize === nextProps.cap.fontSize &&
     prevProps.cap.outline === nextProps.cap.outline &&
     prevProps.cap.posX === nextProps.cap.posX &&
@@ -205,6 +365,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
+  const startPosRef = useRef({ x: 0, y: 0 });
 
   const chunks = getChunks(cap.text);
   if (chunks.length === 0) return null;
@@ -235,15 +396,41 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   const textTransform = cap.capitalize ? ("uppercase" as const) : ("none" as const);
   const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
 
-  const textShadow = isFlicker
-    ? `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 22px ${cap.color}`
-    : isTypewriter
-    ? `-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 10px rgba(0,230,255,0.35)`
-    : isNeon
-    ? `0 0 7px ${wordColor}, 0 0 20px ${wordColor}, 0 0 40px ${wordColor}, 0 0 80px ${wordColor}, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
-    : isGlitch
-    ? `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000`
-    : `-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 18px rgba(0,0,0,0.9)`;
+  // Use highlight color for glow effects when outline is enabled
+  const glowColor = cap.highlightColor;
+  const outlineColor = cap.outlineColor || "#000000";
+
+  // Build text shadow - outline toggle controls whether glow is applied
+  let textShadow: string;
+
+  if (isFlicker) {
+    // Flicker: always has glow effect in shadow, outline controls which color
+    const flickerGlow = cap.outline ? glowColor : cap.color;
+    textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 0 22px ${flickerGlow}`;
+  } else if (isTypewriter) {
+    // Typewriter: outline controls glow color (highlight vs none)
+    const typewriterGlow = cap.outline ? glowColor : "transparent";
+    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
+  } else if (isNeon) {
+    // Neon: outline controls whether glowing rings appear
+    if (cap.outline) {
+      textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
+    } else {
+      textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
+    }
+  } else if (isGlitch) {
+    // Glitch: outline controls additional glow layer
+    textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
+    if (cap.outline) {
+      textShadow += `, 0 0 18px ${glowColor}`;
+    }
+  } else {
+    // Default shadow: outline controls whether glow/highlight is added
+    textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 3px 18px rgba(0,0,0,0.9)`;
+    if (cap.outline) {
+      textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
+    }
+  }
 
   const motionProps = getMotionProps(cap.style);
 
@@ -259,19 +446,30 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
       dragElastic={0}
       onDragStart={() => {
         isDraggingRef.current = true;
+        startPosRef.current = { x: usePosX, y: usePosY };
         onDragStart();
       }}
       onDragEnd={(_, info) => {
         isDraggingRef.current = false;
         const parent = containerRef.current?.parentElement;
         if (!parent) return;
-        const rect = parent.getBoundingClientRect();
-        const el = containerRef.current!;
-        const elRect = el.getBoundingClientRect();
-        const centerX = elRect.left + elRect.width / 2 - rect.left;
-        const centerY = elRect.top + elRect.height / 2 - rect.top;
-        const newPosX = clamp((centerX / rect.width) * 100, 5, 95);
-        const newPosY = clamp((centerY / rect.height) * 100, 5, 95);
+
+        const parentRect = parent.getBoundingClientRect();
+        const elementRect = containerRef.current?.getBoundingClientRect();
+        if (!elementRect) return;
+
+        // Get the pointer position in screen space
+        // Calculate element center in screen space after drag
+        const elementCenterX = elementRect.left + elementRect.width / 2;
+        const elementCenterY = elementRect.top + elementRect.height / 2;
+
+        // Convert to percentage relative to parent
+        const relativeX = elementCenterX - parentRect.left;
+        const relativeY = elementCenterY - parentRect.top;
+
+        const newPosX = clamp((relativeX / parentRect.width) * 100, 5, 95);
+        const newPosY = clamp((relativeY / parentRect.height) * 100, 5, 95);
+
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
@@ -301,6 +499,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
       </motion.div>
+      <VFXLayer effect={cap.vfxEffect} isActive={currentTime >= cap.start && currentTime <= cap.end} />
       {isSelected && (
         <div className="absolute -top-5 left-1/2 -translate-x-1/2 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold text-primary-foreground whitespace-nowrap">
           Drag to move
@@ -311,7 +510,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }, arePropsEqual);
 
 export function Step4Preview() {
-  const { captions, updateCaption, removeCaption, videoUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
@@ -400,7 +599,7 @@ export function Step4Preview() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("loadedmetadata", onLoaded);
     };
-  }, [videoSegments, trimStart, trimEnd, duration]);
+  }, [videoSegments, trimStart, trimEnd, duration, currentMediaUrl]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -455,8 +654,8 @@ export function Step4Preview() {
           style={{ width: FRAME_W, height: FRAME_H }}
           onClick={() => setSelectedCaptionId(null)}
         >
-          {videoUrl ? (
-            <video ref={videoRef} src={videoUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
+          {currentMediaUrl ? (
+            <video ref={videoRef} src={currentMediaUrl} className="h-full w-full object-cover" playsInline muted={isMuted} />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No video uploaded.

@@ -12,7 +12,8 @@ const AUTO_STYLES: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
   "bounce-drop", "glitch", "wave", "neon-glow",
-  "spin-in", "elastic", "fade-scale", "stomp",
+  "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
+  "inferno-blaze", "frost-shatter", "neon-flare", "shockwave", "plasma-burst",
 ];
 
 const ALL_FONTS: FontChoice[] = [
@@ -70,11 +71,13 @@ export function Step3Captions() {
     highlightColor: randomFrom(ALL_COLORS),
     fontSize: 20,
     outline: true,
+    outlineColor: "#000000",
     posX: 50,
     posY: 75,
     wordDuration: 1.2,
     groupId: null as string | null,
     capitalize: false,
+    vfxEffect: "none" as const,
   });
 
   const splitToLines = (text: string): string[] => {

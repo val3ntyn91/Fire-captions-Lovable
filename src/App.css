@@ -41,3 +41,65 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Electric Surge Animation Effects */
+@keyframes electric-bolt {
+  0% {
+    opacity: 0;
+    filter: brightness(0.5) blur(3px);
+  }
+  20% {
+    opacity: 1;
+    filter: brightness(2.5) blur(1px);
+  }
+  40% {
+    opacity: 0.6;
+    filter: brightness(1.2) blur(0px);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(2.2) blur(1px);
+  }
+  80% {
+    opacity: 0.8;
+    filter: brightness(1.4) blur(0px);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) blur(0px);
+  }
+}
+
+@keyframes electric-glow-pulse {
+  0%, 100% {
+    box-shadow: 0px 0px 15px rgba(0, 229, 255, 0.5),
+                inset 0px 0px 10px rgba(0, 229, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0px 0px 30px rgba(0, 229, 255, 1),
+                0px 0px 50px rgba(0, 229, 255, 0.8),
+                inset 0px 0px 20px rgba(0, 229, 255, 0.5);
+  }
+}
+
+@keyframes electric-arc {
+  0%, 100% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes spark-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0);
+  }
+}
