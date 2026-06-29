@@ -5,6 +5,7 @@ import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
 import { VFXLayer } from "@/components/VFXLayer";
+import { HookEffectLayer } from "@/components/HookEffectLayer";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
@@ -510,7 +511,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }, arePropsEqual);
 
 export function Step4Preview() {
-  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo, hookSettings } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
@@ -672,6 +673,13 @@ export function Step4Preview() {
               No video uploaded.
             </div>
           )}
+
+          {/* Hook/Entry effect overlay */}
+          <HookEffectLayer
+            effect={hookSettings.effect}
+            isActive={hookSettings.enabled && effectiveTime < hookSettings.duration}
+            duration={hookSettings.duration}
+          />
 
           <AnimatePresence>
             {stackedCaptions.map((item) => (

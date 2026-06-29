@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
 import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
+import { HookEffectPanel } from "./HookEffectPanel";
 
 const MAX_CHARS = 20;
 
@@ -446,6 +447,9 @@ export function Step1Combined() {
                 className="rounded-lg bg-primary px-2.5 py-1.5 text-[10px] font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40">Apply</button>
             </div>
           </div>
+
+          {/* Hook / Entry Effect */}
+          <HookEffectPanel />
 
           {/* Quick Split */}
           <div className="rounded-xl border border-border bg-card p-4">
