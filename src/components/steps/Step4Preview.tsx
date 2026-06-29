@@ -568,14 +568,25 @@ export function Step4Preview() {
       const t = v.currentTime;
       const currentSegIdx = segIndexRef.current;
       const seg = segments[currentSegIdx];
-      if (seg && t >= seg.end - 0.03) {
-        const nextIdx = currentSegIdx + 1;
-        if (nextIdx < segments.length) {
-          segIndexRef.current = nextIdx;
-          v.currentTime = segments[nextIdx].start;
-        } else {
-          v.pause();
-          segIndexRef.current = segments.length - 1;
+
+      // Check if we're still within the current segment
+      if (seg && (t < seg.start || t >= seg.end)) {
+        // We've left the current segment, find the correct one
+        const newSegIdx = findSegmentIndex(t, segments);
+        if (newSegIdx >= 0) {
+          // Found a valid segment
+          segIndexRef.current = newSegIdx;
+        } else if (t >= seg.end) {
+          // We've passed the end of current segment, try next segment
+          const nextIdx = currentSegIdx + 1;
+          if (nextIdx < segments.length) {
+            segIndexRef.current = nextIdx;
+            v.currentTime = segments[nextIdx].start;
+          } else {
+            // No more segments, stop playback
+            v.pause();
+            segIndexRef.current = segments.length - 1;
+          }
         }
       }
       setEffectiveTime(realToEffective(v.currentTime, segments));
