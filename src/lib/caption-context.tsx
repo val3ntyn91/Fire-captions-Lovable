@@ -28,10 +28,15 @@ export type VFXEffect = "none" | "lightning" | "flames" | "smoke" | "sparks" | "
 
 export type HookEffect = "none" | "zoom-punch" | "glitch-cut" | "zoom-glitch-combo";
 
-export interface HookSettings {
+export interface HookInstance {
+  id: string;
   effect: HookEffect;
-  enabled: boolean;
-  duration: number; // in seconds (0.5-2)
+  startTime: number; // when to start the hook effect
+  duration: number; // how long the effect lasts (0.5-2)
+}
+
+export interface HookSettings {
+  hooks: HookInstance[]; // array of hook effects at different times
 }
 
 export type FontChoice =
@@ -131,7 +136,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState<number | null>(null);
   const [videoSegments, setVideoSegments] = useState<VideoSegment[]>([]);
-  const [hookSettings, setHookSettings] = useState<HookSettings>({ effect: "none", enabled: false, duration: 0.5 });
+  const [hookSettings, setHookSettings] = useState<HookSettings>({ hooks: [] });
   const undoStack = useRef<CaptionSegment[][]>([]);
   const mediaUrlsRef = useRef<Map<string, string>>(new Map());
 

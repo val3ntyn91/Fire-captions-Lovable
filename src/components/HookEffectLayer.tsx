@@ -5,18 +5,25 @@ interface HookEffectLayerProps {
   effect: HookEffect;
   isActive: boolean;
   duration: number; // in seconds
+  timeInEffect?: number; // elapsed time within the effect (0 to duration)
 }
 
-export function HookEffectLayer({ effect, isActive, duration }: HookEffectLayerProps) {
+export function HookEffectLayer({ effect, isActive, duration, timeInEffect = 0 }: HookEffectLayerProps) {
   if (!isActive || effect === "none") return null;
 
+  // Calculate progress (0 to 1)
+  const progress = Math.min(timeInEffect / duration, 1);
+
   if (effect === "zoom-punch") {
+    // Start at 0.7, end at 1.0
+    const currentScale = 0.7 + (progress * 0.3);
+
     return (
       <motion.div
         className="absolute inset-0 pointer-events-none"
-        initial={{ scale: 0.7, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: duration, ease: "easeOut" }}
+        style={{ scale: currentScale }}
+        animate={{ opacity: 1 }}
+        initial={{ opacity: 0 }}
       />
     );
   }
