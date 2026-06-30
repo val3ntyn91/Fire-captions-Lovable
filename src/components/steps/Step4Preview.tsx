@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
 import { VFXLayer } from "@/components/VFXLayer";
 import { HookEffectLayer } from "@/components/HookEffectLayer";
+import { HookEffectsManager } from "./HookEffectsManager";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
@@ -674,12 +675,20 @@ export function Step4Preview() {
             </div>
           )}
 
-          {/* Hook/Entry effect overlay */}
-          <HookEffectLayer
-            effect={hookSettings.effect}
-            isActive={hookSettings.enabled && effectiveTime < hookSettings.duration}
-            duration={hookSettings.duration}
-          />
+          {/* Hook effects overlay */}
+          {hookSettings.hooks.map((hook) => {
+            const isActive = effectiveTime >= hook.startTime && effectiveTime < hook.startTime + hook.duration;
+            const timeInEffect = effectiveTime - hook.startTime;
+            return (
+              <HookEffectLayer
+                key={hook.id}
+                effect={hook.effect}
+                isActive={isActive}
+                duration={hook.duration}
+                timeInEffect={Math.max(0, timeInEffect)}
+              />
+            );
+          })}
 
           <AnimatePresence>
             {stackedCaptions.map((item) => (
@@ -772,6 +781,9 @@ export function Step4Preview() {
             />
           ))}
         </div>
+
+        {/* Hook Effects Manager */}
+        <HookEffectsManager totalDuration={totalDur} currentTime={effectiveTime} />
       </div>
     </div>
   );
