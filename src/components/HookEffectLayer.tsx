@@ -15,15 +15,15 @@ export function HookEffectLayer({ effect, isActive, duration, timeInEffect = 0 }
   const progress = Math.min(timeInEffect / duration, 1);
 
   if (effect === "zoom-punch") {
-    // Start at 0.7, end at 1.0
-    const currentScale = 0.7 + (progress * 0.3);
+    // Start at 0.7, end at 1.0 - use animate for smooth transitions
+    const targetScale = 0.7 + (progress * 0.3);
 
     return (
       <motion.div
         className="absolute inset-0 pointer-events-none"
-        style={{ scale: currentScale }}
-        animate={{ opacity: 1 }}
-        initial={{ opacity: 0 }}
+        animate={{ scale: targetScale, opacity: 1 }}
+        initial={{ scale: 0.7, opacity: 0.5 }}
+        transition={{ type: "linear", duration: 0.05 }}
       />
     );
   }

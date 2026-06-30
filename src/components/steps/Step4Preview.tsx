@@ -675,8 +675,9 @@ export function Step4Preview() {
             </div>
           )}
 
-          {/* Hook effects overlay */}
-          {hookSettings.hooks.map((hook) => {
+          {/* Hook effect overlay - render first hook only */}
+          {hookSettings.hooks.length > 0 && (() => {
+            const hook = hookSettings.hooks[0];
             const isActive = effectiveTime >= hook.startTime && effectiveTime < hook.startTime + hook.duration;
             const timeInEffect = effectiveTime - hook.startTime;
             return (
@@ -688,7 +689,7 @@ export function Step4Preview() {
                 timeInEffect={Math.max(0, timeInEffect)}
               />
             );
-          })}
+          })()}
 
           <AnimatePresence>
             {stackedCaptions.map((item) => (
@@ -783,7 +784,7 @@ export function Step4Preview() {
         </div>
 
         {/* Hook Effects Manager */}
-        <HookEffectsManager totalDuration={totalDur} currentTime={effectiveTime} />
+        <HookEffectsManager totalDuration={totalDur} />
       </div>
     </div>
   );
