@@ -368,14 +368,25 @@ function drawCaptionsOnFrame(
 export async function exportVideoWithCaptions(
   videoFile: File,
   captions: CaptionSegment[],
-  resolution: '720p' | '1080p',
+  resolution: '720p' | '1080p' | '4k',
   onProgress: (progress: number) => void,
   trimStart = 0,
   trimEnd?: number | null,
   videoSegments: VideoSegment[] = []
 ): Promise<{ url: string; mimeType: string }> {
-  const canvasW = resolution === '1080p' ? 608 : 405;
-  const canvasH = resolution === '1080p' ? 1080 : 720;
+  let canvasW = 405;
+  let canvasH = 720;
+  let bitrate = 3_000_000;
+
+  if (resolution === '1080p') {
+    canvasW = 608;
+    canvasH = 1080;
+    bitrate = 6_000_000;
+  } else if (resolution === '4k') {
+    canvasW = 1080;
+    canvasH = 1920;
+    bitrate = 12_000_000;
+  }
 
   const video = document.createElement('video');
   video.src = URL.createObjectURL(videoFile);
@@ -407,7 +418,7 @@ export async function exportVideoWithCaptions(
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, {
     mimeType,
-    videoBitsPerSecond: resolution === '1080p' ? 6_000_000 : 3_000_000,
+    videoBitsPerSecond: bitrate,
   });
 
   const chunks: BlobPart[] = [];

@@ -6,8 +6,8 @@ import { motion } from "framer-motion";
 
 export function Step5Export() {
   const { currentMediaFile, captions, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
-  const [resolution, setResolution] = useState<'720p' | '1080p'>('1080p');
-  const [videoResolution, setVideoResolution] = useState<'720p' | '1080p' | null>(null);
+  const [resolution, setResolution] = useState<'720p' | '1080p' | '4k'>('1080p');
+  const [videoResolution, setVideoResolution] = useState<'720p' | '1080p' | '4k' | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -25,16 +25,23 @@ export function Step5Export() {
 
     const detectResolution = () => {
       const height = video.videoHeight;
-      // If height is 1080 or higher, use 1080p, otherwise 720p
-      const detected = height >= 1080 ? '1080p' : '720p';
+      // Detect resolution based on height
+      let detected: '720p' | '1080p' | '4k';
+      if (height >= 2160) {
+        detected = '4k';
+      } else if (height >= 1080) {
+        detected = '1080p';
+      } else {
+        detected = '720p';
+      }
       setVideoResolution(detected);
       setResolution(detected);
     };
 
     video.onloadedmetadata = detectResolution;
     video.onerror = () => {
-      setVideoResolution('1080p');
-      setResolution('1080p');
+      setVideoResolution('4k');
+      setResolution('4k');
     };
   }, [currentMediaFile]);
 
