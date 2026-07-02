@@ -5,19 +5,19 @@ import { Download, Loader2, Sparkles, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export function Step5Export() {
-  const { videoFile, captions, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
+  const { currentMediaFile, captions, setCurrentStep, trimStart, trimEnd, videoSegments } = useCaptionStore();
   const [resolution, setResolution] = useState<'720p' | '1080p'>('1080p');
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
 
   const handleExport = async () => {
-    if (!videoFile) return;
+    if (!currentMediaFile || currentMediaFile.type !== 'video') return;
     setIsExporting(true);
     setProgress(0);
 
     try {
-      const result = await exportVideoWithCaptions(videoFile, captions, resolution, (p) => {
+      const result = await exportVideoWithCaptions(currentMediaFile.file, captions, resolution, (p) => {
         setProgress(p);
       }, trimStart, trimEnd, videoSegments);
       setResultUrl(result.url);
@@ -81,7 +81,7 @@ export function Step5Export() {
 
               <button
                 onClick={handleExport}
-                disabled={!videoFile}
+                disabled={!currentMediaFile || currentMediaFile.type !== 'video'}
                 className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-primary to-accent px-8 py-4 font-display text-xl tracking-wider text-primary-foreground shadow-xl shadow-primary/20 transition-all hover:-translate-y-1 hover:shadow-primary/40 disabled:opacity-40 disabled:hover:translate-y-0"
               >
                 <Sparkles className="h-5 w-5" />
