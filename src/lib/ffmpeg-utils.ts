@@ -365,51 +365,29 @@ function drawCaptionsOnFrame(
   }
 }
 
-let ffmpegInstance: any = null;
-let ffmpegLoadPromise: Promise<any> | null = null;
-
-async function loadFFmpeg() {
-  // Return existing promise if already loading
-  if (ffmpegLoadPromise) {
-    return ffmpegLoadPromise;
-  }
-
-  ffmpegLoadPromise = (async () => {
-    try {
-      const { FFmpeg, toBlobURL } = await import('@ffmpeg/ffmpeg');
-      const ffmpeg = new FFmpeg();
-
-      // Use jsdelivr CDN for WASM files
-      const coreURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
-      const wasmURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
-
-      await ffmpeg.load({
-        coreURL: await toBlobURL(coreURL, 'text/javascript'),
-        wasmURL: await toBlobURL(wasmURL, 'application/wasm'),
-      });
-
-      ffmpegInstance = ffmpeg;
-      return ffmpeg;
-    } catch (err) {
-      ffmpegLoadPromise = null;
-      throw err;
-    }
-  })();
-
-  return ffmpegLoadPromise;
-}
-
 async function remuxWebMToMP4WithMetadata(webmBlob: Blob, totalDuration: number): Promise<Blob> {
   try {
-    const ffmpeg = await loadFFmpeg();
+    const { FFmpeg, toBlobURL } = await import('@ffmpeg/ffmpeg');
+    const ffmpeg = new FFmpeg();
+
+    // Use jsdelivr CDN for WASM files
+    const coreURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
+    const wasmURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
+
+    console.log('Loading FFmpeg...');
+    await ffmpeg.load({
+      coreURL: await toBlobURL(coreURL, 'text/javascript'),
+      wasmURL: await toBlobURL(wasmURL, 'application/wasm'),
+    });
+    console.log('FFmpeg loaded successfully');
 
     // Write WebM to filesystem
     const webmData = new Uint8Array(await webmBlob.arrayBuffer());
     ffmpeg.writeFile('input.webm', webmData);
+    console.log('WebM file written');
 
     // Remux to MP4 with proper metadata
-    // -c:v copy and -c:a copy to avoid re-encoding (fast)
-    // -movflags +faststart puts moov atom at the beginning for fast seeking
+    console.log('Starting remux...');
     await ffmpeg.exec([
       '-i', 'input.webm',
       '-c:v', 'copy',
@@ -418,6 +396,7 @@ async function remuxWebMToMP4WithMetadata(webmBlob: Blob, totalDuration: number)
       '-y',
       'output.mp4'
     ]);
+    console.log('Remux complete');
 
     // Read the output MP4 file
     const data = ffmpeg.readFile('output.mp4') as Uint8Array;
@@ -426,6 +405,10 @@ async function remuxWebMToMP4WithMetadata(webmBlob: Blob, totalDuration: number)
     // Clean up files
     ffmpeg.deleteFile('input.webm');
     ffmpeg.deleteFile('output.mp4');
+
+    // Terminate FFmpeg to free resources
+    await ffmpeg.terminate();
+    console.log('FFmpeg terminated');
 
     return mp4Blob;
   } catch (err) {
@@ -443,6 +426,8 @@ export async function exportVideoWithCaptions(
   trimEnd?: number | null,
   videoSegments: VideoSegment[] = []
 ): Promise<{ url: string; mimeType: string }> {
+  console.log('Starting export...');
+
   let canvasW = 405;
   let canvasH = 720;
   let bitrate = 3_000_000;
@@ -457,31 +442,43 @@ export async function exportVideoWithCaptions(
     bitrate = 12_000_000;
   }
 
+  // Load and prepare video
   const video = document.createElement('video');
   video.src = URL.createObjectURL(videoFile);
   video.muted = true;
   video.playsInline = true;
+  document.body.appendChild(video);
 
   await new Promise<void>((resolve, reject) => {
-    video.onloadedmetadata = () => resolve();
-    video.onerror = () => reject(new Error("Failed to load video for export"));
+    const timeout = setTimeout(() => reject(new Error("Video metadata timeout")), 10000);
+    video.onloadedmetadata = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
+    video.onerror = (e) => {
+      clearTimeout(timeout);
+      reject(new Error("Failed to load video"));
+    };
     video.load();
   });
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd ?? null, video.duration);
   const totalDur = totalEffectiveDuration(segments);
+  console.log('Total effective duration:', totalDur, 'Video segments:', segments);
 
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d')!;
 
-  // Use WebM for recording (most reliable with MediaRecorder)
+  // Use WebM for recording
   const mimeType = [
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
   ].find(t => MediaRecorder.isTypeSupported(t)) ?? 'video/webm';
+
+  console.log('Using MIME type:', mimeType);
 
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, {
@@ -490,23 +487,34 @@ export async function exportVideoWithCaptions(
   });
 
   const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
+    let isFinished = false;
+
     recorder.onstop = async () => {
       try {
+        console.log('Recorder stopped, chunks collected:', chunks.length);
         onProgress(85);
         const webmBlob = new Blob(chunks, { type: 'video/webm' });
+        console.log('WebM blob size:', webmBlob.size);
 
         // Remux WebM to MP4 with proper metadata
         onProgress(90);
         const mp4Blob = await remuxWebMToMP4WithMetadata(webmBlob, totalDur);
+        console.log('MP4 blob size:', mp4Blob.size);
         onProgress(99);
 
-        resolve({ url: URL.createObjectURL(mp4Blob), mimeType: 'video/mp4' });
+        const url = URL.createObjectURL(mp4Blob);
+        console.log('Export complete:', url);
+        resolve({ url, mimeType: 'video/mp4' });
       } catch (err) {
         console.error('Export finalization failed:', err);
         reject(err);
+      } finally {
+        document.body.removeChild(video);
       }
     };
 
@@ -516,44 +524,55 @@ export async function exportVideoWithCaptions(
     };
 
     recorder.start(100);
+    console.log('Recorder started');
 
     let currentSegIdx = 0;
-    let frameCount = 0;
-    const FPS = 30;
 
     const seekToSegment = (idx: number): Promise<void> => {
       return new Promise((res, rej) => {
+        console.log('Seeking to segment', idx, 'time:', segments[idx]?.start);
         video.currentTime = segments[idx].start;
-        const timeout = setTimeout(() => rej(new Error('Seek timeout')), 5000);
-        video.onseeked = () => {
+
+        const timeout = setTimeout(() => {
+          console.error('Seek timeout for segment', idx);
+          rej(new Error('Seek timeout'));
+        }, 3000);
+
+        const onseeked = () => {
           clearTimeout(timeout);
+          video.onseeked = null;
+          console.log('Seek complete for segment', idx);
           res();
         };
+        video.onseeked = onseeked;
       });
     };
 
     const finishExport = () => {
+      if (isFinished) return;
+      isFinished = true;
+      console.log('Finishing export...');
       video.pause();
-      // Give MediaRecorder time to flush final data
-      setTimeout(() => {
-        recorder.stop();
-        onProgress(85);
-      }, 100);
+      recorder.stop();
     };
 
     const renderLoop = () => {
+      if (isFinished) return;
+
       try {
         const t = video.currentTime;
         const seg = segments[currentSegIdx];
 
         // Check if we've finished all segments
         if (!seg) {
+          console.log('All segments finished');
           finishExport();
           return;
         }
 
         // Check if we've reached end of current segment
         if (t >= seg.end - 0.01) {
+          console.log('Segment', currentSegIdx, 'finished, moving to next');
           currentSegIdx++;
           if (currentSegIdx >= segments.length) {
             finishExport();
@@ -561,9 +580,15 @@ export async function exportVideoWithCaptions(
           }
           // Seek to next segment
           video.pause();
-          seekToSegment(currentSegIdx).then(() => {
-            video.play().catch(() => finishExport());
-          }).catch(() => finishExport());
+          seekToSegment(currentSegIdx)
+            .then(() => {
+              console.log('Playing segment', currentSegIdx);
+              return video.play();
+            })
+            .catch((err) => {
+              console.error('Error during segment transition:', err);
+              finishExport();
+            });
           return;
         }
 
@@ -576,7 +601,6 @@ export async function exportVideoWithCaptions(
         const progressPercent = Math.round((effT / totalDur) * 100);
         onProgress(Math.min(84, progressPercent));
 
-        frameCount++;
         requestAnimationFrame(renderLoop);
       } catch (err) {
         console.error('Render loop error:', err);
@@ -584,19 +608,20 @@ export async function exportVideoWithCaptions(
       }
     };
 
-    seekToSegment(0).then(() => {
-      video.onplay = () => requestAnimationFrame(renderLoop);
-      video.onerror = (e) => {
-        console.error('Video playback error:', e);
-        reject(new Error("Video playback error during export"));
-      };
-      video.play().catch((err) => {
-        console.error('Play failed:', err);
+    // Start playback
+    console.log('Starting initial seek...');
+    seekToSegment(0)
+      .then(() => {
+        console.log('Initial seek complete, starting playback');
+        video.onplay = () => {
+          console.log('Video playing, starting render loop');
+          requestAnimationFrame(renderLoop);
+        };
+        return video.play();
+      })
+      .catch((err) => {
+        console.error('Initial playback failed:', err);
         reject(err);
       });
-    }).catch((err) => {
-      console.error('Initial seek failed:', err);
-      reject(err);
-    });
   });
 }
