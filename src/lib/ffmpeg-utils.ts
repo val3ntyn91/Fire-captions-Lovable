@@ -424,60 +424,18 @@ export async function exportVideoWithCaptions(
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
-    recorder.onstop = async () => {
+    recorder.onstop = () => {
       try {
         const blob = new Blob(chunks, { type: 'video/webm' });
-
-        // Remux WebM to MP4 for better seeking and compatibility
-        onProgress(95);
-        const { FFmpeg, toBlobURL } = await import('@ffmpeg/ffmpeg');
-        const ffmpeg = new FFmpeg();
-
-        try {
-          // Load FFmpeg with proper WASM URLs
-          const coreURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
-          const wasmURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
-
-          await ffmpeg.load({
-            coreURL: await toBlobURL(coreURL, 'text/javascript'),
-            wasmURL: await toBlobURL(wasmURL, 'application/wasm'),
-          });
-
-          // Write WebM to FFmpeg filesystem
-          const webmData = new Uint8Array(await blob.arrayBuffer());
-          ffmpeg.writeFile('input.webm', webmData);
-
-          // Remux to MP4 with proper metadata (copy streams for speed, no re-encode)
-          await ffmpeg.exec(['-i', 'input.webm', '-c', 'copy', '-y', 'output.mp4']);
-
-          // Read the output MP4 file
-          const data = ffmpeg.readFile('output.mp4') as Uint8Array;
-          const mp4Blob = new Blob([data], { type: 'video/mp4' });
-
-          // Clean up FFmpeg
-          ffmpeg.deleteFile('input.webm');
-          ffmpeg.deleteFile('output.mp4');
-          await ffmpeg.terminate();
-
-          onProgress(98);
-          resolve({ url: URL.createObjectURL(mp4Blob), mimeType: 'video/mp4' });
-        } catch (ffmpegErr) {
-          // If FFmpeg fails, fall back to WebM
-          console.error('FFmpeg remux failed, using WebM:', ffmpegErr);
-          try {
-            await ffmpeg.terminate();
-          } catch (e) {
-            // Ignore termination errors
-          }
-          resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
-        }
+        onProgress(100);
+        resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
       } catch (err) {
         reject(err);
       }
     };
     recorder.onerror = (e) => reject(e);
 
-    recorder.start(200);
+    recorder.start(100);
 
     let currentSegIdx = 0;
 
@@ -490,11 +448,8 @@ export async function exportVideoWithCaptions(
 
     const finishExport = () => {
       video.pause();
-      // Let all pending frames be processed before stopping
-      setTimeout(() => {
-        recorder.stop();
-        onProgress(100);
-      }, 200);
+      // Stop recorder immediately
+      recorder.stop();
     };
 
     const renderLoop = () => {
@@ -507,7 +462,7 @@ export async function exportVideoWithCaptions(
         return;
       }
 
-      if (t >= seg.end - 0.05) {
+      if (t >= seg.end - 0.01) {
         // Move to next segment
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
@@ -517,7 +472,10 @@ export async function exportVideoWithCaptions(
         // Seek to next segment
         video.pause();
         seekToSegment(currentSegIdx).then(() => {
-          video.play().then(() => requestAnimationFrame(renderLoop));
+          video.play().catch(() => {
+            // If play fails, just finish
+            finishExport();
+          });
         });
         return;
       }
@@ -526,7 +484,10 @@ export async function exportVideoWithCaptions(
       // Use effective time for captions
       const effT = realToEffective(t, segments);
       drawCaptionsOnFrame(ctx, captions, effT, canvasW, canvasH);
-      onProgress(Math.min(94, Math.round((effT / totalDur) * 100)));
+
+      // Update progress
+      const progressPercent = Math.round((effT / totalDur) * 100);
+      onProgress(Math.min(99, progressPercent));
 
       requestAnimationFrame(renderLoop);
     };
@@ -535,6 +496,6 @@ export async function exportVideoWithCaptions(
       video.onplay = () => requestAnimationFrame(renderLoop);
       video.onerror = () => reject(new Error("Video playback error during export"));
       video.play().catch(reject);
-    });
+    }).catch(reject);
   });
 }

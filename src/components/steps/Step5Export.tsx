@@ -51,13 +51,25 @@ export function Step5Export() {
     setProgress(0);
 
     try {
-      const result = await exportVideoWithCaptions(currentMediaFile.file, captions, resolution, (p) => {
-        setProgress(p);
-      }, trimStart, trimEnd, videoSegments);
+      const result = await exportVideoWithCaptions(
+        currentMediaFile.file,
+        captions,
+        resolution,
+        (p) => {
+          console.log('Export progress:', p);
+          setProgress(p);
+        },
+        trimStart,
+        trimEnd,
+        videoSegments
+      );
+      console.log('Export complete:', result);
       setResultUrl(result.url);
+      setProgress(100);
     } catch (error) {
       console.error("Export failed", error);
-      alert("Export failed. Please check console.");
+      alert("Export failed: " + (error instanceof Error ? error.message : String(error)));
+      setProgress(0);
     } finally {
       setIsExporting(false);
     }
