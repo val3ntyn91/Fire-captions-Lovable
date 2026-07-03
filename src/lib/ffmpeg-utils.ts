@@ -407,9 +407,8 @@ export async function exportVideoWithCaptions(
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d')!;
 
+  // WebM provides the most reliable output for seeking
   const mimeType = [
-    'video/mp4',
-    'video/mp4;codecs=avc1',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
@@ -424,19 +423,63 @@ export async function exportVideoWithCaptions(
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
-  const blobType = mimeType.split(';')[0];
-
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: blobType });
-      resolve({ url: URL.createObjectURL(blob), mimeType: blobType });
+    recorder.onstop = async () => {
+      try {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+
+        // Remux WebM to MP4 for better seeking and compatibility
+        onProgress(95);
+        const { FFmpeg, toBlobURL } = await import('@ffmpeg/ffmpeg');
+        const ffmpeg = new FFmpeg();
+
+        try {
+          // Load FFmpeg with proper WASM URLs
+          const coreURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
+          const wasmURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
+
+          await ffmpeg.load({
+            coreURL: await toBlobURL(coreURL, 'text/javascript'),
+            wasmURL: await toBlobURL(wasmURL, 'application/wasm'),
+          });
+
+          // Write WebM to FFmpeg filesystem
+          const webmData = new Uint8Array(await blob.arrayBuffer());
+          ffmpeg.writeFile('input.webm', webmData);
+
+          // Remux to MP4 with proper metadata (copy streams for speed, no re-encode)
+          await ffmpeg.exec(['-i', 'input.webm', '-c', 'copy', '-y', 'output.mp4']);
+
+          // Read the output MP4 file
+          const data = ffmpeg.readFile('output.mp4') as Uint8Array;
+          const mp4Blob = new Blob([data], { type: 'video/mp4' });
+
+          // Clean up FFmpeg
+          ffmpeg.deleteFile('input.webm');
+          ffmpeg.deleteFile('output.mp4');
+          await ffmpeg.terminate();
+
+          onProgress(98);
+          resolve({ url: URL.createObjectURL(mp4Blob), mimeType: 'video/mp4' });
+        } catch (ffmpegErr) {
+          // If FFmpeg fails, fall back to WebM
+          console.error('FFmpeg remux failed, using WebM:', ffmpegErr);
+          try {
+            await ffmpeg.terminate();
+          } catch (e) {
+            // Ignore termination errors
+          }
+          resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
+        }
+      } catch (err) {
+        reject(err);
+      }
     };
     recorder.onerror = (e) => reject(e);
 
     recorder.start(200);
 
     let currentSegIdx = 0;
-    let isFinished = false;
 
     const seekToSegment = (idx: number): Promise<void> => {
       return new Promise((res) => {
@@ -446,13 +489,12 @@ export async function exportVideoWithCaptions(
     };
 
     const finishExport = () => {
-      isFinished = true;
       video.pause();
-      // Give recorder time to finish encoding all frames
+      // Let all pending frames be processed before stopping
       setTimeout(() => {
         recorder.stop();
         onProgress(100);
-      }, 1000);
+      }, 200);
     };
 
     const renderLoop = () => {
@@ -484,7 +526,7 @@ export async function exportVideoWithCaptions(
       // Use effective time for captions
       const effT = realToEffective(t, segments);
       drawCaptionsOnFrame(ctx, captions, effT, canvasW, canvasH);
-      onProgress(Math.min(99, Math.round((effT / totalDur) * 100)));
+      onProgress(Math.min(94, Math.round((effT / totalDur) * 100)));
 
       requestAnimationFrame(renderLoop);
     };
