@@ -128,14 +128,18 @@ export function Step5Export() {
             <div className="space-y-4">
               <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary" />
               <p className="font-display text-lg tracking-wide">
-                Forging Video...{progress}%
+                Forging Video...
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {progress < 85 ? 'Rendering frames...' : 'Finalizing metadata...'}
               </p>
               <div className="h-2 overflow-hidden rounded-full bg-secondary">
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
+              <p className="text-xs text-muted-foreground text-center">{progress}%</p>
             </div>
           )}
 
