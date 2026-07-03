@@ -436,6 +436,7 @@ export async function exportVideoWithCaptions(
     recorder.start(200);
 
     let currentSegIdx = 0;
+    let isFinished = false;
 
     const seekToSegment = (idx: number): Promise<void> => {
       return new Promise((res) => {
@@ -444,16 +445,23 @@ export async function exportVideoWithCaptions(
       });
     };
 
+    const finishExport = () => {
+      isFinished = true;
+      video.pause();
+      // Give recorder time to finish encoding all frames
+      setTimeout(() => {
+        recorder.stop();
+        onProgress(100);
+      }, 1000);
+    };
+
     const renderLoop = () => {
       const t = video.currentTime;
       const seg = segments[currentSegIdx];
 
-      if (!seg || video.ended) {
-        setTimeout(() => {
-          recorder.stop();
-          video.pause();
-          onProgress(100);
-        }, 400);
+      // Check if we've finished all segments
+      if (!seg) {
+        finishExport();
         return;
       }
 
@@ -461,11 +469,7 @@ export async function exportVideoWithCaptions(
         // Move to next segment
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
-          setTimeout(() => {
-            recorder.stop();
-            video.pause();
-            onProgress(100);
-          }, 400);
+          finishExport();
           return;
         }
         // Seek to next segment
