@@ -449,11 +449,12 @@ export async function exportVideoWithCaptions(
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
     let isFinished = false;
-    let isRecording = false;
+    let stuckCounter = 0;
+    let lastTime = 0;
 
     recorder.onstop = () => {
       try {
-        console.log('Recorder stopped');
+        console.log('Recorder stopped, total frames:', frameCount);
         const blob = new Blob(chunks, { type: 'video/webm' });
         console.log('Blob size:', blob.size);
         onProgress(100);
@@ -470,38 +471,66 @@ export async function exportVideoWithCaptions(
 
     let currentSegIdx = 0;
     let frameCount = 0;
+    const MAX_FRAMES = Math.ceil(totalDur * 30 * 1.5); // Allow 1.5x duration worth of frames max
+    const STUCK_THRESHOLD = 30; // Frames without time advance
 
     const finishExport = () => {
       if (isFinished) return;
       isFinished = true;
-      console.log('Finish export called, stopping recorder');
+      console.log('Finishing export, frames rendered:', frameCount);
       video.pause();
-      recorder.stop();
+      // Give recorder a moment to flush
+      setTimeout(() => {
+        recorder.stop();
+      }, 100);
     };
 
     const renderLoop = () => {
       if (isFinished) return;
+
+      // Safety: prevent infinite loops
+      if (frameCount > MAX_FRAMES) {
+        console.warn('Max frames reached, finishing export');
+        finishExport();
+        return;
+      }
 
       const t = video.currentTime;
       const seg = segments[currentSegIdx];
 
       // Finished all segments
       if (!seg) {
+        console.log('All segments complete');
         finishExport();
         return;
       }
 
+      // Detect if stuck (time not advancing)
+      if (Math.abs(t - lastTime) < 0.001) {
+        stuckCounter++;
+        if (stuckCounter > STUCK_THRESHOLD) {
+          console.warn('Video appears stuck, finishing export');
+          finishExport();
+          return;
+        }
+      } else {
+        stuckCounter = 0;
+        lastTime = t;
+      }
+
       // Check if reached end of segment
-      if (t >= seg.end - 0.02) {
+      if (t >= seg.end - 0.05) {
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
+          console.log('Reached end of all segments');
           finishExport();
           return;
         }
 
         // Move to next segment
-        console.log('Moving to segment', currentSegIdx);
+        console.log('Moving to segment', currentSegIdx, 'at time', segments[currentSegIdx].start);
         video.currentTime = segments[currentSegIdx].start;
+        stuckCounter = 0;
         requestAnimationFrame(renderLoop);
         return;
       }
@@ -521,24 +550,45 @@ export async function exportVideoWithCaptions(
 
     // Start recording and playback
     recorder.start(100);
-    isRecording = true;
-    console.log('Recorder started');
+    console.log('Recorder started, total duration:', totalDur, 'max frames:', MAX_FRAMES);
+
+    // Use timeupdate to drive the render loop instead of just requestAnimationFrame
+    video.addEventListener('timeupdate', () => {
+      if (!isFinished && frameCount < MAX_FRAMES) {
+        renderLoop();
+      }
+    });
+
+    // Also use requestAnimationFrame as backup
+    const loop = () => {
+      if (!isFinished && frameCount < MAX_FRAMES) {
+        requestAnimationFrame(loop);
+      }
+    };
 
     // Start from first segment
+    if (segments.length === 0) {
+      reject(new Error('No segments to export'));
+      return;
+    }
+
     video.currentTime = segments[0].start;
 
     const playPromise = video.play();
     if (playPromise !== undefined) {
       playPromise.then(() => {
         console.log('Video playing');
-        requestAnimationFrame(renderLoop);
+        requestAnimationFrame(loop);
       }).catch((err) => {
         console.error('Play failed:', err);
         reject(err);
       });
     } else {
-      // Fallback for browsers that don't return a promise
-      video.onplay = () => requestAnimationFrame(renderLoop);
+      // Fallback for older browsers
+      video.onplay = () => {
+        console.log('Video playing');
+        requestAnimationFrame(loop);
+      };
       video.play().catch((err) => {
         console.error('Play failed:', err);
         reject(err);
