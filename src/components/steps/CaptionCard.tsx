@@ -88,8 +88,9 @@ interface CaptionCardProps {
   onRemove: () => void;
   /** Render a leading element (e.g. checkbox for Step3) */
   leading?: React.ReactNode;
-  /** Optional group color indicator */
   groupColor?: string;
+  groupSize?: number;
+  visibilityStatus?: "partly" | "outside";
   /** Optional callback for tracking modifications */
   onModify?: (field: string, value: string) => void;
 }
@@ -103,6 +104,8 @@ export function CaptionCard({
   onRemove,
   leading,
   groupColor,
+  groupSize = 0,
+  visibilityStatus,
   onModify,
 }: CaptionCardProps) {
   const [expandedSection, setExpandedSection] = useState<ExpandedSection>(null);
@@ -113,21 +116,36 @@ export function CaptionCard({
 
   return (
     <div
+      style={groupColor && !visibilityStatus ? {
+        borderColor: groupColor,
+        backgroundColor: `color-mix(in srgb, ${groupColor} 14%, transparent)`,
+      } : undefined}
       className={`group rounded-xl border transition-all duration-300 ease-in-out cursor-pointer ${
-        isActive
-          ? "border-primary/70 bg-gradient-to-br from-primary/10 to-primary/5 shadow-md shadow-primary/20 ring-1 ring-primary/30"
-          : "border-border bg-card hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/8 hover:to-primary/3 hover:shadow-md hover:shadow-primary/15 hover:ring-1 hover:ring-primary/20"
+        visibilityStatus
+          ? "border-destructive/60 bg-destructive/10"
+          : groupColor
+            ? ""
+            : isActive
+              ? "border-primary/70 bg-gradient-to-br from-primary/10 to-primary/5 shadow-md shadow-primary/20 ring-1 ring-primary/30"
+              : "border-border bg-card hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/8 hover:to-primary/3 hover:shadow-md hover:shadow-primary/15 hover:ring-1 hover:ring-primary/20"
       }`}
       onClick={onSelect}
     >
       {/* Header row */}
       <div className="flex items-center gap-2 px-3 py-2.5">
         {leading}
-        {groupColor && (
+        {groupColor && groupSize > 1 && (
           <span
-            className="h-2 w-2 rounded-full flex-shrink-0 ring-2 ring-background"
-            style={{ backgroundColor: groupColor }}
-          />
+            className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap ${visibilityStatus ? "bg-destructive/20 text-destructive" : ""}`}
+            style={visibilityStatus ? undefined : { color: groupColor, backgroundColor: `color-mix(in srgb, ${groupColor} 18%, transparent)` }}
+          >
+            Grouped({groupSize})
+          </span>
+        )}
+        {visibilityStatus && (
+          <span className="rounded-md bg-destructive/20 px-1.5 py-0.5 text-[9px] font-bold text-destructive whitespace-nowrap">
+            {visibilityStatus === "partly" ? "Partly visible" : "Not visible"}
+          </span>
         )}
         <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[9px] font-bold transition-all duration-300 ${
           isActive

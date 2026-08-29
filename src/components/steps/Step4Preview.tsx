@@ -665,6 +665,13 @@ export function Step4Preview() {
   }, [videoSegments, trimStart, trimEnd, duration]);
 
   const stackedCaptions = getActiveCaptions(captions, effectiveTime);
+  const groupColorMap = new Map<string, string>();
+  const groupColors = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
+  captions.forEach((caption) => {
+    if (caption.groupId && !groupColorMap.has(caption.groupId)) {
+      groupColorMap.set(caption.groupId, groupColors[groupColorMap.size % groupColors.length]);
+    }
+  });
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 lg:flex-row lg:items-start lg:justify-center lg:gap-8">
@@ -785,17 +792,28 @@ export function Step4Preview() {
           {captions.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No captions yet.</p>
           )}
-          {captions.map((cap, i) => (
-            <CaptionCard
-              key={cap.id}
-              caption={cap}
-              index={i}
-              isActive={selectedCaptionId === cap.id}
-              onSelect={() => handleCaptionSelect(cap.id)}
-              onUpdate={(updates) => updateCaption(cap.id, updates)}
-              onRemove={() => removeCaption(cap.id)}
-            />
-          ))}
+          {captions.map((cap, i) => {
+            const groupSize = cap.groupId ? captions.filter((caption) => caption.groupId === cap.groupId).length : 0;
+            const visibilityStatus = totalDur > 0 && cap.start >= totalDur
+              ? "outside" as const
+              : totalDur > 0 && cap.end > totalDur
+                ? "partly" as const
+                : undefined;
+            return (
+              <CaptionCard
+                key={cap.id}
+                caption={cap}
+                index={i}
+                isActive={selectedCaptionId === cap.id}
+                onSelect={() => handleCaptionSelect(cap.id)}
+                onUpdate={(updates) => updateCaption(cap.id, updates)}
+                onRemove={() => removeCaption(cap.id)}
+                groupColor={cap.groupId ? groupColorMap.get(cap.groupId) : undefined}
+                groupSize={groupSize}
+                visibilityStatus={visibilityStatus}
+              />
+            );
+          })}
         </div>
 
         {/* Hook Effects Manager */}
