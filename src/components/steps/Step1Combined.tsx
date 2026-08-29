@@ -108,6 +108,7 @@ export function Step1Combined() {
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, duration);
   const effectiveDuration = totalEffectiveDuration(segments);
+  const hiddenCaptionCount = captions.filter((caption) => effectiveDuration > 0 && caption.start >= effectiveDuration).length;
 
   const togglePlay = () => { const v = videoRef.current; if (!v) return; isPlaying ? v.pause() : v.play(); };
   const restart = () => { const v = videoRef.current; if (!v) return; v.currentTime = 0; v.play(); };
@@ -165,16 +166,12 @@ export function Step1Combined() {
     const lines = splitToLines(bulkText);
     const dur = 1.2;
     let t = captions.reduce((latest, caption) => Math.max(latest, caption.end), 0);
-    let addedCount = 0;
 
-    for (const line of lines) {
-      if (t + dur > effectiveDuration + 0.5) break;
+    lines.forEach((line) => {
       addCaption({ text: line, start: t, end: t + dur, ...randomCap() });
       t += dur + 0.05;
-      addedCount++;
-    }
-
-    setBulkText(lines.slice(addedCount).join(" "));
+    });
+    setBulkText("");
   };
 
   const handleAddNew = () => {
@@ -465,7 +462,9 @@ export function Step1Combined() {
             {effectiveDuration > 0 && (
               <div className="mb-2 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-[10px] text-primary">
                 <Film className="h-3 w-3" />
-                <span>Edited: {formatTime(effectiveDuration)} — captions fit within this</span>
+                <span>
+                  Edited: {formatTime(effectiveDuration)} — {hiddenCaptionCount > 0 ? `${hiddenCaptionCount} caption${hiddenCaptionCount === 1 ? "" : "s"} outside video time` : "captions fit within this"}
+                </span>
               </div>
             )}
             <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder="Paste caption text here..."
@@ -524,8 +523,11 @@ export function Step1Combined() {
               {captions.map((cap, idx) => {
                 const isSelected = selectedIds.has(cap.id);
                 const groupColor = cap.groupId ? groupColorMap.get(cap.groupId) : undefined;
+                const isOutsideVideo = effectiveDuration > 0 && cap.start >= effectiveDuration;
+                const isPartlyOutsideVideo = effectiveDuration > 0 && cap.start < effectiveDuration && cap.end > effectiveDuration;
+                const isTimeLimited = isOutsideVideo || isPartlyOutsideVideo;
                 return (
-                  <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
+                  <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
                     <div className="flex items-center gap-2">
                       <button onClick={() => toggleSelect(cap.id)}
                         className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground scale-110 shadow-md shadow-primary/30" : "border-muted-foreground/40 bg-background text-transparent hover:border-primary/60 hover:bg-primary/10"}`}>
@@ -535,7 +537,21 @@ export function Step1Combined() {
                       <span className="text-[10px] font-bold text-primary">{idx + 1}</span>
                       <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
                         className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none" />
-                      <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cap.start.toFixed(1)}–{cap.end.toFixed(1)}s</span>
+                      {isTimeLimited && (
+                        <span className="rounded bg-destructive/20 px-1.5 py-0.5 text-[9px] font-bold text-destructive whitespace-nowrap">
+                          {isOutsideVideo ? "Not visible" : "Partly visible"}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
+                        <input type="number" min="0" step="0.1" value={cap.start.toFixed(1)}
+                          onChange={(e) => updateCaption(cap.id, { start: Math.max(0, Number(e.target.value)) })}
+                          className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption start time" />
+                        <span>–</span>
+                        <input type="number" min="0" step="0.1" value={cap.end.toFixed(1)}
+                          onChange={(e) => updateCaption(cap.id, { end: Math.max(cap.start + 0.1, Number(e.target.value)) })}
+                          className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption end time" />
+                        <span>s</span>
+                      </div>
                       <button onClick={() => randomizeOne(cap.id)} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" title="Randomize style">
                         <Dices className="h-3.5 w-3.5" />
                       </button>
