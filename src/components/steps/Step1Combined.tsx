@@ -528,14 +528,17 @@ export function Step1Combined() {
                 const isOutsideVideo = effectiveDuration > 0 && cap.start >= effectiveDuration;
                 const isPartlyOutsideVideo = effectiveDuration > 0 && cap.start < effectiveDuration && cap.end > effectiveDuration;
                 const isTimeLimited = isOutsideVideo || isPartlyOutsideVideo;
+                const groupedRowStyle = isGrouped && !isTimeLimited && groupColor ? {
+                  borderColor: groupColor,
+                  backgroundColor: `color-mix(in srgb, ${groupColor} 14%, transparent)`,
+                } : undefined;
                 return (
-                  <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isGrouped ? "border-primary/60 bg-primary/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
+                  <div key={cap.id} style={groupedRowStyle} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isGrouped ? "border-primary/60 bg-primary/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
                     <div className="flex items-center gap-2">
                       <button onClick={() => toggleSelect(cap.id)}
                         className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground scale-110 shadow-md shadow-primary/30" : "border-muted-foreground/40 bg-background text-transparent hover:border-primary/60 hover:bg-primary/10"}`}>
                         ✓
                       </button>
-                      {groupColor && <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: groupColor }} />}
                       <span className="text-[10px] font-bold text-primary">{idx + 1}</span>
                       <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
                         className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none" />
@@ -544,8 +547,11 @@ export function Step1Combined() {
                           {isOutsideVideo ? "Not visible" : "Partly visible"}
                         </span>
                       )}
-                      {isGrouped && (
-                        <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary whitespace-nowrap">
+                      {isGrouped && groupColor && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap ${isTimeLimited ? "bg-destructive/20 text-destructive" : ""}`}
+                          style={isTimeLimited ? undefined : { color: groupColor, backgroundColor: `color-mix(in srgb, ${groupColor} 18%, transparent)` }}
+                        >
                           Grouped({groupSize})
                         </span>
                       )}
