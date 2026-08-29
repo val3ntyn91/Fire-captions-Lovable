@@ -523,11 +523,13 @@ export function Step1Combined() {
               {captions.map((cap, idx) => {
                 const isSelected = selectedIds.has(cap.id);
                 const groupColor = cap.groupId ? groupColorMap.get(cap.groupId) : undefined;
+                const groupSize = cap.groupId ? captions.filter((caption) => caption.groupId === cap.groupId).length : 0;
+                const isGrouped = groupSize > 1;
                 const isOutsideVideo = effectiveDuration > 0 && cap.start >= effectiveDuration;
                 const isPartlyOutsideVideo = effectiveDuration > 0 && cap.start < effectiveDuration && cap.end > effectiveDuration;
                 const isTimeLimited = isOutsideVideo || isPartlyOutsideVideo;
                 return (
-                  <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
+                  <div key={cap.id} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isGrouped ? "border-primary/60 bg-primary/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
                     <div className="flex items-center gap-2">
                       <button onClick={() => toggleSelect(cap.id)}
                         className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground scale-110 shadow-md shadow-primary/30" : "border-muted-foreground/40 bg-background text-transparent hover:border-primary/60 hover:bg-primary/10"}`}>
@@ -540,6 +542,11 @@ export function Step1Combined() {
                       {isTimeLimited && (
                         <span className="rounded bg-destructive/20 px-1.5 py-0.5 text-[9px] font-bold text-destructive whitespace-nowrap">
                           {isOutsideVideo ? "Not visible" : "Partly visible"}
+                        </span>
+                      )}
+                      {isGrouped && (
+                        <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary whitespace-nowrap">
+                          Grouped({groupSize})
                         </span>
                       )}
                       <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
