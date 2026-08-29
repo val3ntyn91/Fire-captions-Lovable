@@ -436,7 +436,8 @@ export async function exportVideoWithCaptions(
     'video/webm',
   ].find(t => MediaRecorder.isTypeSupported(t)) ?? 'video/webm';
 
-  const stream = canvas.captureStream(30);
+  const stream = canvas.captureStream(0);
+  const frameTrack = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
   const recorder = new MediaRecorder(stream, {
     mimeType,
     videoBitsPerSecond: bitrate,
@@ -448,151 +449,92 @@ export async function exportVideoWithCaptions(
   };
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
+    if (segments.length === 0 || totalDur <= 0) {
+      reject(new Error('No video duration available to export'));
+      return;
+    }
+
     let isFinished = false;
-    let stuckCounter = 0;
-    let lastTime = 0;
-
-    recorder.onstop = () => {
-      try {
-        console.log('Recorder stopped, total frames:', frameCount);
-        const blob = new Blob(chunks, { type: 'video/webm' });
-        console.log('Blob size:', blob.size);
-        onProgress(100);
-        resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
-      } catch (err) {
-        reject(err);
-      }
-    };
-
-    recorder.onerror = (e) => {
-      console.error('Recorder error:', e.error);
-      reject(new Error(`MediaRecorder error: ${e.error}`));
-    };
-
     let currentSegIdx = 0;
     let frameCount = 0;
-    const MAX_FRAMES = Math.ceil(totalDur * 30 * 1.5); // Allow 1.5x duration worth of frames max
-    const STUCK_THRESHOLD = 30; // Frames without time advance
+
+    const drawFrame = () => {
+      const time = video.currentTime;
+      ctx.drawImage(video, 0, 0, canvasW, canvasH);
+      drawCaptionsOnFrame(ctx, captions, realToEffective(time, segments), canvasW, canvasH);
+      frameTrack.requestFrame?.();
+      frameCount++;
+      onProgress(Math.min(99, Math.round((realToEffective(time, segments) / totalDur) * 100)));
+    };
 
     const finishExport = () => {
       if (isFinished) return;
       isFinished = true;
-      console.log('Finishing export, frames rendered:', frameCount);
       video.pause();
-      // Give recorder a moment to flush
-      setTimeout(() => {
-        recorder.stop();
-      }, 100);
+      recorder.stop();
     };
 
-    const renderLoop = () => {
+    const renderNextFrame = () => {
       if (isFinished) return;
-
-      // Safety: prevent infinite loops
-      if (frameCount > MAX_FRAMES) {
-        console.warn('Max frames reached, finishing export');
-        finishExport();
-        return;
-      }
-
-      const t = video.currentTime;
-      const seg = segments[currentSegIdx];
-
-      // Finished all segments
-      if (!seg) {
-        console.log('All segments complete');
-        finishExport();
-        return;
-      }
-
-      // Detect if stuck (time not advancing)
-      if (Math.abs(t - lastTime) < 0.001) {
-        stuckCounter++;
-        if (stuckCounter > STUCK_THRESHOLD) {
-          console.warn('Video appears stuck, finishing export');
-          finishExport();
-          return;
-        }
-      } else {
-        stuckCounter = 0;
-        lastTime = t;
-      }
-
-      // Check if reached end of segment
-      if (t >= seg.end - 0.05) {
+      const segment = segments[currentSegIdx];
+      if (!segment || video.currentTime >= segment.end) {
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
-          console.log('Reached end of all segments');
+          drawFrame();
           finishExport();
           return;
         }
-
-        // Move to next segment
-        console.log('Moving to segment', currentSegIdx, 'at time', segments[currentSegIdx].start);
-        video.currentTime = segments[currentSegIdx].start;
-        stuckCounter = 0;
-        requestAnimationFrame(renderLoop);
+        const nextStart = segments[currentSegIdx].start;
+        const continueRendering = () => {
+          if (!isFinished) video.requestVideoFrameCallback(renderNextFrame);
+        };
+        if (Math.abs(video.currentTime - nextStart) < 0.001) {
+          continueRendering();
+        } else {
+          video.addEventListener('seeked', continueRendering, { once: true });
+          video.currentTime = nextStart;
+        }
         return;
       }
 
-      // Draw frame
-      ctx.drawImage(video, 0, 0, canvasW, canvasH);
-      const effT = realToEffective(t, segments);
-      drawCaptionsOnFrame(ctx, captions, effT, canvasW, canvasH);
-
-      // Update progress
-      const percent = Math.round((effT / totalDur) * 100);
-      onProgress(Math.min(99, percent));
-
-      frameCount++;
-      requestAnimationFrame(renderLoop);
+      drawFrame();
+      video.requestVideoFrameCallback(renderNextFrame);
     };
 
-    // Start recording and playback
-    recorder.start(100);
-    console.log('Recorder started, total duration:', totalDur, 'max frames:', MAX_FRAMES);
-
-    // Use timeupdate to drive the render loop instead of just requestAnimationFrame
-    video.addEventListener('timeupdate', () => {
-      if (!isFinished && frameCount < MAX_FRAMES) {
-        renderLoop();
+    recorder.onstop = () => {
+      try {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        if (blob.size === 0) throw new Error('The exported video is empty');
+        onProgress(100);
+        resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
+      } catch (error) {
+        reject(error);
       }
+    };
+
+    recorder.onerror = (event) => {
+      isFinished = true;
+      reject(new Error(`MediaRecorder error: ${event.error}`));
+    };
+
+    const startExport = async () => {
+      const initialStart = segments[0].start;
+      if (Math.abs(video.currentTime - initialStart) >= 0.001) {
+        await new Promise<void>((resolveSeek) => {
+          video.addEventListener('seeked', resolveSeek, { once: true });
+          video.currentTime = initialStart;
+        });
+      }
+      recorder.start();
+      drawFrame();
+      await video.play();
+      video.requestVideoFrameCallback(renderNextFrame);
+    };
+
+    startExport().catch((error) => {
+      isFinished = true;
+      if (recorder.state !== 'inactive') recorder.stop();
+      reject(error);
     });
-
-    // Also use requestAnimationFrame as backup
-    const loop = () => {
-      if (!isFinished && frameCount < MAX_FRAMES) {
-        requestAnimationFrame(loop);
-      }
-    };
-
-    // Start from first segment
-    if (segments.length === 0) {
-      reject(new Error('No segments to export'));
-      return;
-    }
-
-    video.currentTime = segments[0].start;
-
-    const playPromise = video.play();
-    if (playPromise !== undefined) {
-      playPromise.then(() => {
-        console.log('Video playing');
-        requestAnimationFrame(loop);
-      }).catch((err) => {
-        console.error('Play failed:', err);
-        reject(err);
-      });
-    } else {
-      // Fallback for older browsers
-      video.onplay = () => {
-        console.log('Video playing');
-        requestAnimationFrame(loop);
-      };
-      video.play().catch((err) => {
-        console.error('Play failed:', err);
-        reject(err);
-      });
-    }
   });
 }

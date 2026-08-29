@@ -11,6 +11,11 @@ export function Step5Export() {
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultMimeType, setResultMimeType] = useState<string | null>(null);
+
+  useEffect(() => () => {
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+  }, [resultUrl]);
 
   // Detect video resolution on mount/change
   useEffect(() => {
@@ -65,6 +70,7 @@ export function Step5Export() {
       );
       console.log('Export complete:', result);
       setResultUrl(result.url);
+      setResultMimeType(result.mimeType);
       setProgress(100);
     } catch (error) {
       console.error("Export failed", error);
@@ -79,7 +85,8 @@ export function Step5Export() {
     if (!resultUrl) return;
     const a = document.createElement('a');
     a.href = resultUrl;
-    a.download = `Fire_Captions_${resolution}.mp4`;
+    const extension = resultMimeType === 'video/webm' ? 'webm' : 'mp4';
+    a.download = `Fire_Captions_${resolution}.${extension}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -163,7 +170,11 @@ export function Step5Export() {
         <div className="mt-6 flex justify-center">
           <button
             onClick={() => {
-              if (resultUrl) setResultUrl(null);
+              if (resultUrl) {
+                URL.revokeObjectURL(resultUrl);
+                setResultUrl(null);
+                setResultMimeType(null);
+              }
               else setCurrentStep(2);
             }}
             className="rounded-xl px-6 py-3 font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
