@@ -436,8 +436,7 @@ export async function exportVideoWithCaptions(
     'video/webm',
   ].find(t => MediaRecorder.isTypeSupported(t)) ?? 'video/webm';
 
-  const stream = canvas.captureStream(0);
-  const frameTrack = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+  const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, {
     mimeType,
     videoBitsPerSecond: bitrate,
@@ -456,14 +455,10 @@ export async function exportVideoWithCaptions(
 
     let isFinished = false;
     let currentSegIdx = 0;
-    let frameCount = 0;
-
     const drawFrame = () => {
       const time = video.currentTime;
       ctx.drawImage(video, 0, 0, canvasW, canvasH);
       drawCaptionsOnFrame(ctx, captions, realToEffective(time, segments), canvasW, canvasH);
-      frameTrack.requestFrame?.();
-      frameCount++;
       onProgress(Math.min(99, Math.round((realToEffective(time, segments) / totalDur) * 100)));
     };
 
@@ -486,7 +481,7 @@ export async function exportVideoWithCaptions(
         }
         const nextStart = segments[currentSegIdx].start;
         const continueRendering = () => {
-          if (!isFinished) video.requestVideoFrameCallback(renderNextFrame);
+          if (!isFinished) requestAnimationFrame(renderNextFrame);
         };
         if (Math.abs(video.currentTime - nextStart) < 0.001) {
           continueRendering();
@@ -498,7 +493,7 @@ export async function exportVideoWithCaptions(
       }
 
       drawFrame();
-      video.requestVideoFrameCallback(renderNextFrame);
+      requestAnimationFrame(renderNextFrame);
     };
 
     recorder.onstop = () => {
@@ -528,7 +523,7 @@ export async function exportVideoWithCaptions(
       recorder.start();
       drawFrame();
       await video.play();
-      video.requestVideoFrameCallback(renderNextFrame);
+      requestAnimationFrame(renderNextFrame);
     };
 
     startExport().catch((error) => {
