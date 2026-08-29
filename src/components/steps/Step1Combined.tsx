@@ -4,13 +4,14 @@ import { useCaptionStore, type StylePreset, type FontChoice } from "@/lib/captio
 import {
   UploadCloud, Film, X, Play, Pause, SkipBack, Scissors,
   ArrowLeftToLine, ArrowRightToLine, RotateCcw,
-  Plus, Trash2, Link, Unlink, Shuffle, Dices, Volume2, VolumeX, Undo2,
+  Plus, Link, Unlink, Shuffle, Volume2, VolumeX, Undo2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatTime } from "@/lib/format-time";
 import { getPlayableSegments, totalEffectiveDuration } from "@/lib/segment-utils";
 import { VideoSegmentTimeline } from "./VideoSegmentTimeline";
 import { HookEffectPanel } from "./HookEffectPanel";
+import { CaptionCard } from "./CaptionCard";
 
 const MAX_CHARS = 20;
 
@@ -521,82 +522,31 @@ export function Step1Combined() {
             <div className="max-h-[400px] space-y-2 overflow-y-auto pr-1">
               {captions.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No captions yet. Use Quick Split or Add.</p>}
               {captions.map((cap, idx) => {
-                const isSelected = selectedIds.has(cap.id);
-                const groupColor = cap.groupId ? groupColorMap.get(cap.groupId) : undefined;
                 const groupSize = cap.groupId ? captions.filter((caption) => caption.groupId === cap.groupId).length : 0;
-                const isGrouped = groupSize > 1;
                 const isOutsideVideo = effectiveDuration > 0 && cap.start >= effectiveDuration;
-                const isPartlyOutsideVideo = effectiveDuration > 0 && cap.start < effectiveDuration && cap.end > effectiveDuration;
-                const isTimeLimited = isOutsideVideo || isPartlyOutsideVideo;
-                const groupedRowStyle = isGrouped && !isTimeLimited && groupColor ? {
-                  borderColor: groupColor,
-                  backgroundColor: `color-mix(in srgb, ${groupColor} 14%, transparent)`,
-                } : undefined;
+                const visibilityStatus = effectiveDuration > 0 && cap.start < effectiveDuration && cap.end > effectiveDuration ? "partly" as const : isOutsideVideo ? "outside" as const : undefined;
                 return (
-                  <div key={cap.id} style={groupedRowStyle} className={`rounded-xl border p-2.5 transition-colors ${isTimeLimited ? "border-destructive/60 bg-destructive/10" : isGrouped ? "border-primary/60 bg-primary/10" : isSelected ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => toggleSelect(cap.id)}
-                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground scale-110 shadow-md shadow-primary/30" : "border-muted-foreground/40 bg-background text-transparent hover:border-primary/60 hover:bg-primary/10"}`}>
-                        ✓
-                      </button>
-                      <span className="text-[10px] font-bold text-primary">{idx + 1}</span>
-                      <input value={cap.text} onChange={(e) => updateCaption(cap.id, { text: e.target.value })}
-                        className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground focus:outline-none" />
-                      {isTimeLimited && (
-                        <span className="rounded bg-destructive/20 px-1.5 py-0.5 text-[9px] font-bold text-destructive whitespace-nowrap">
-                          {isOutsideVideo ? "Not visible" : "Partly visible"}
-                        </span>
-                      )}
-                      {isGrouped && groupColor && (
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap ${isTimeLimited ? "bg-destructive/20 text-destructive" : ""}`}
-                          style={isTimeLimited ? undefined : { color: groupColor, backgroundColor: `color-mix(in srgb, ${groupColor} 18%, transparent)` }}
-                        >
-                          Grouped({groupSize})
-                        </span>
-                      )}
-                      <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
-                        <input type="number" min="0" step="0.1" value={cap.start.toFixed(1)}
-                          onChange={(e) => updateCaption(cap.id, { start: Math.max(0, Number(e.target.value)) })}
-                          className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption start time" />
-                        <span>–</span>
-                        <input type="number" min="0" step="0.1" value={cap.end.toFixed(1)}
-                          onChange={(e) => updateCaption(cap.id, { end: Math.max(cap.start + 0.1, Number(e.target.value)) })}
-                          className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption end time" />
-                        <span>s</span>
-                      </div>
-                      <button onClick={() => randomizeOne(cap.id)} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" title="Randomize style">
-                        <Dices className="h-3.5 w-3.5" />
-                      </button>
-                      <button onClick={() => removeCaption(cap.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap gap-0.5">
-                      {AUTO_STYLES.map((s) => (
-                        <button key={s} onClick={() => updateCaption(cap.id, { style: s })}
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ${cap.style === s ? "bg-primary text-primary-foreground" : "bg-secondary/60 text-muted-foreground hover:text-foreground"}`}>
-                          {s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s/g, "")}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <span className="text-[9px] font-bold uppercase text-muted-foreground">Color</span>
-                      <div className="flex gap-0.5">
-                        {ALL_COLORS.map((c) => (
-                          <button key={c} onClick={() => updateCaption(cap.id, { color: c })}
-                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${cap.color === c ? "border-foreground scale-110" : "border-transparent"}`}
-                            style={{ backgroundColor: c }} />
-                        ))}
-                      </div>
-                      <span className="ml-1 text-[9px] font-bold uppercase text-muted-foreground">Hi</span>
-                      <div className="flex gap-0.5">
-                        {ALL_COLORS.slice(0, 6).map((c) => (
-                          <button key={c} onClick={() => updateCaption(cap.id, { highlightColor: c })}
-                            className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-125 ${cap.highlightColor === c ? "border-foreground scale-110" : "border-transparent"}`}
-                            style={{ backgroundColor: c }} />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  <CaptionCard
+                    key={cap.id}
+                    caption={cap}
+                    index={idx}
+                    isActive={selectedIds.has(cap.id)}
+                    onSelect={() => toggleSelect(cap.id)}
+                    onUpdate={(updates) => updateCaption(cap.id, updates)}
+                    onRemove={() => removeCaption(cap.id)}
+                    groupColor={cap.groupId ? groupColorMap.get(cap.groupId) : undefined}
+                    groupSize={groupSize}
+                    visibilityStatus={visibilityStatus}
+                    leading={
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(cap.id)}
+                        onChange={() => toggleSelect(cap.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="h-3.5 w-3.5 accent-primary"
+                      />
+                    }
+                  />
                 );
               })}
             </div>

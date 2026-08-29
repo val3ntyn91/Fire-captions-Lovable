@@ -160,9 +160,18 @@ export function CaptionCard({
           onClick={(e) => e.stopPropagation()}
           className="min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
-        <span className="rounded-md bg-secondary/60 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground whitespace-nowrap">
-          {caption.start.toFixed(1)}–{caption.end.toFixed(1)}s
-        </span>
+        <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
+          <input type="number" min="0" step="0.1" value={caption.start.toFixed(1)}
+            onChange={(e) => onUpdate({ start: Math.max(0, Number(e.target.value)) })}
+            onClick={(e) => e.stopPropagation()}
+            className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption start time" />
+          <span>–</span>
+          <input type="number" min="0" step="0.1" value={caption.end.toFixed(1)}
+            onChange={(e) => onUpdate({ end: Math.max(caption.start + 0.1, Number(e.target.value)) })}
+            onClick={(e) => e.stopPropagation()}
+            className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption end time" />
+          <span>s</span>
+        </div>
         <button
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           className="rounded p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
