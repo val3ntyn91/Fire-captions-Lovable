@@ -149,9 +149,12 @@ export function Step1Combined() {
     const words = text.trim().split(/\s+/).filter(Boolean);
     const lines: string[] = []; let current = "";
     for (const word of words) {
-      if (!current) { current = word.slice(0, MAX_CHARS); }
+      if (word.length > MAX_CHARS) {
+        if (current) { lines.push(current); current = ""; }
+        for (let i = 0; i < word.length; i += MAX_CHARS) lines.push(word.slice(i, i + MAX_CHARS));
+      } else if (!current) { current = word; }
       else if ((current + " " + word).length <= MAX_CHARS) { current += " " + word; }
-      else { lines.push(current); current = word.slice(0, MAX_CHARS); }
+      else { lines.push(current); current = word; }
     }
     if (current) lines.push(current);
     return lines;
@@ -160,13 +163,18 @@ export function Step1Combined() {
   const handleAutoSplit = () => {
     if (!bulkText.trim()) return;
     const lines = splitToLines(bulkText);
-    let t = 0;
-    lines.forEach((line) => {
-      const dur = 1.2;
-      if (t + dur <= effectiveDuration + 0.5) addCaption({ text: line, start: t, end: t + dur, ...randomCap() });
+    const dur = 1.2;
+    let t = captions.reduce((latest, caption) => Math.max(latest, caption.end), 0);
+    let addedCount = 0;
+
+    for (const line of lines) {
+      if (t + dur > effectiveDuration + 0.5) break;
+      addCaption({ text: line, start: t, end: t + dur, ...randomCap() });
       t += dur + 0.05;
-    });
-    setBulkText("");
+      addedCount++;
+    }
+
+    setBulkText(lines.slice(addedCount).join(" "));
   };
 
   const handleAddNew = () => {
