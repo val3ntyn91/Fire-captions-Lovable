@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
+import { Fragment } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
@@ -396,7 +397,13 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   const charCount = displayChunk.length;
   const scaledFontSize = charCount > 12 ? Math.max(8, Math.round(cap.fontSize * (12 / charCount))) : charCount > 8 ? Math.max(8, Math.round(cap.fontSize * 0.85)) : cap.fontSize;
   const textTransform = cap.capitalize ? ("uppercase" as const) : ("none" as const);
-  const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
+  const baseColor = cap.color;
+  const highlightColor = cap.highlightColor || "#FFE033";
+  const displayWords = displayChunk.split(/(\s+)/);
+  const wordCount = displayWords.filter((word) => word.trim()).length;
+  const highlightedWordCount = isKaraoke
+    ? Math.min(wordCount, Math.floor((Math.max(0, currentTime - (cap.start + chunkIdx * chunkDur)) / chunkDur) * wordCount) + 1)
+    : 0;
 
   // Use highlight color for glow effects when outline is enabled
   const glowColor = cap.highlightColor;
@@ -492,12 +499,20 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         <span
           style={{
             fontFamily: fontInfo.css, fontSize: `${scaledFontSize}px`, fontWeight: "bold",
-            color: wordColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none",
+            color: baseColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none",
             outline: isSelected ? "2px solid hsl(var(--primary))" : "none",
             outlineOffset: "4px", borderRadius: "4px",
           }}
         >
-          {displayChunk}
+          {displayWords.map((word, index) => {
+            if (!isKaraoke || !word.trim()) return <Fragment key={`${word}-${index}`}>{word}</Fragment>;
+            const wordIndex = displayWords.slice(0, index + 1).filter((item) => item.trim()).length;
+            return (
+              <span key={`${word}-${index}`} style={{ color: wordIndex <= highlightedWordCount ? highlightColor : baseColor }}>
+                {word}
+              </span>
+            );
+          })}
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
       </motion.div>
