@@ -162,6 +162,16 @@ export function Step1Combined() {
     return lines;
   };
 
+  const applyDefaultDuration = () => {
+    captions.forEach((caption) => {
+      const chunkCount = Math.max(1, splitToLines(caption.text).length);
+      updateCaption(caption.id, {
+        wordDuration: defaultDuration,
+        end: caption.start + chunkCount * defaultDuration,
+      });
+    });
+  };
+
   const handleAutoSplit = () => {
     if (!bulkText.trim()) return;
     const lines = splitToLines(bulkText);
@@ -440,7 +450,7 @@ export function Step1Combined() {
                   className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
                 />
               </div>
-              <button onClick={() => captions.forEach((c) => updateCaption(c.id, { wordDuration: defaultDuration }))} disabled={!captions.length}
+              <button onClick={applyDefaultDuration} disabled={!captions.length}
                 className="rounded-lg bg-primary px-2.5 py-1.5 text-[10px] font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40">Apply</button>
               <div className="flex-1 min-w-[120px]">
                 <label className="mb-1 block text-[10px] font-bold uppercase text-muted-foreground">Size ({defaultSize}px)</label>
