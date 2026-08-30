@@ -163,12 +163,18 @@ export function Step1Combined() {
   };
 
   const applyDefaultDuration = () => {
-    captions.forEach((caption) => {
+    const orderedCaptions = [...captions].sort((a, b) => a.start - b.start);
+    let nextStart = orderedCaptions[0]?.start ?? 0;
+
+    orderedCaptions.forEach((caption) => {
       const chunkCount = Math.max(1, splitToLines(caption.text).length);
+      const end = nextStart + chunkCount * defaultDuration;
       updateCaption(caption.id, {
         wordDuration: defaultDuration,
-        end: caption.start + chunkCount * defaultDuration,
+        start: nextStart,
+        end,
       });
+      nextStart = end;
     });
   };
 
