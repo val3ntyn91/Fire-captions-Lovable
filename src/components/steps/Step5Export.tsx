@@ -81,12 +81,27 @@ export function Step5Export() {
     }
   };
 
-  const downloadFile = () => {
+  const downloadFile = async () => {
     if (!resultUrl) return;
+    const extension = resultMimeType === 'video/webm' ? 'webm' : 'mp4';
+    const filename = `Fire_Captions_${resolution}.${extension}`;
+
+    try {
+      const blob = await fetch(resultUrl).then((response) => response.blob());
+      const file = new File([blob], filename, { type: resultMimeType || blob.type });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+
     const a = document.createElement('a');
     a.href = resultUrl;
-    const extension = resultMimeType === 'video/webm' ? 'webm' : 'mp4';
-    a.download = `Fire_Captions_${resolution}.${extension}`;
+    a.download = filename;
+    a.target = "_blank";
+    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

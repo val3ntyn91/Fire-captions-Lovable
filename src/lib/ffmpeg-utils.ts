@@ -429,8 +429,9 @@ export async function exportVideoWithCaptions(
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d')!;
 
-  // Use WebM for recording
   const mimeType = [
+    'video/mp4;codecs=avc1',
+    'video/mp4',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
@@ -472,7 +473,7 @@ export async function exportVideoWithCaptions(
     const renderNextFrame = () => {
       if (isFinished) return;
       const segment = segments[currentSegIdx];
-      if (!segment || video.currentTime >= segment.end) {
+      if (!segment || video.ended || video.currentTime >= segment.end - 0.05) {
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
           drawFrame();
@@ -498,10 +499,11 @@ export async function exportVideoWithCaptions(
 
     recorder.onstop = () => {
       try {
-        const blob = new Blob(chunks, { type: 'video/webm' });
+        const outputMimeType = mimeType.split(';')[0];
+        const blob = new Blob(chunks, { type: outputMimeType });
         if (blob.size === 0) throw new Error('The exported video is empty');
         onProgress(100);
-        resolve({ url: URL.createObjectURL(blob), mimeType: 'video/webm' });
+        resolve({ url: URL.createObjectURL(blob), mimeType: outputMimeType });
       } catch (error) {
         reject(error);
       }
