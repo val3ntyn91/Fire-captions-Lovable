@@ -772,7 +772,7 @@ export function Step4Preview() {
       </div>
 
       {/* Right: All captions with inline editing */}
-      <div className="w-full max-w-[360px]">
+      <div className="w-full min-w-0 flex-1">
         <h3 className="mb-3 font-display text-sm tracking-wide text-foreground">
           All Captions ({captions.length})
         </h3>
