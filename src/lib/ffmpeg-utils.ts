@@ -473,7 +473,8 @@ export async function exportVideoWithCaptions(
     const renderNextFrame = () => {
       if (isFinished) return;
       const segment = segments[currentSegIdx];
-      if (!segment || video.ended || video.currentTime >= segment.end - 0.05) {
+      const isLastSegment = currentSegIdx === segments.length - 1;
+      if (!segment || video.currentTime >= segment.end - 0.05 || (isLastSegment && video.ended)) {
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
           drawFrame();
