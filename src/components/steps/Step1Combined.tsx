@@ -18,21 +18,18 @@ const MAX_CHARS = 20;
 const AUTO_STYLES: StylePreset[] = [
   "bold-pop", "typewriter", "slide-in", "zoom-pulse",
   "energetic-flicker", "karaoke", "shake", "clean-modern",
-  "bounce-drop", "glitch", "wave", "neon-glow",
-  "spin-in", "elastic", "fade-scale", "stomp", "electric-surge",
+  "bounce-drop", "wave", "spin-in", "elastic", "fade-scale", "stomp",
   "inferno-blaze", "frost-shatter", "neon-flare", "shockwave", "plasma-burst",
 ];
 
 const ALL_FONTS: FontChoice[] = [
   "russo-one", "bebas-neue", "anton", "bangers", "oswald",
-  "permanent-marker", "inter", "righteous", "bungee",
-  "passion-one", "black-ops-one", "alfa-slab", "monoton",
+  "inter", "righteous", "bungee", "passion-one", "black-ops-one", "alfa-slab", "monoton",
 ];
 
 const ALL_COLORS = [
-  "#FFE033", "#FF6B35", "#00E5FF", "#FF3366", "#7FFF00",
-  "#FFFFFF", "#A855F7", "#F97316", "#EF4444", "#3B82F6",
-  "#FACC15", "#14B8A6",
+  "#FFE033", "#FF6B35", "#00E5FF", "#7FFF00", "#FFFFFF",
+  "#F97316", "#EF4444", "#FACC15", "#14B8A6",
 ];
 
 const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
@@ -134,13 +131,13 @@ export function Step1Combined() {
   // --- Caption helpers ---
   const randomCap = () => ({
     style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS),
-    color: randomFrom(ALL_COLORS), highlightColor: randomFrom(ALL_COLORS),
+    color: randomFrom(ALL_COLORS), highlightColor: "#FFE033",
     fontSize: 20, outline: true, outlineColor: "#000000", posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null, capitalize: false,
     vfxEffect: "none" as const,
   });
 
   const randomizeOne = (id: string) => {
-    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS), color: randomFrom(ALL_COLORS), highlightColor: randomFrom(ALL_COLORS) });
+    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS), color: randomFrom(ALL_COLORS) });
   };
 
   const randomizeAll = () => {
