@@ -77,7 +77,7 @@ export function Step3Captions() {
     highlightColor: defaultHighlightColor(fontFamily),
     fontSize: 20,
     outline: false,
-    glowEnabled: false,
+    glowEnabled: true,
     outlineColor: "#000000",
     posX: 50,
     posY: 75,
