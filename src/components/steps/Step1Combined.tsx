@@ -38,6 +38,10 @@ function randomFrom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function defaultHighlightColor(font: FontChoice): string {
+  return font === "black-ops-one" ? "#FFFFFF" : "#000000";
+}
+
 const FRAME_W = 270;
 const FRAME_H = 480;
 
@@ -129,15 +133,19 @@ export function Step1Combined() {
   };
 
   // --- Caption helpers ---
-  const randomCap = () => ({
-    style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS),
-    color: randomFrom(ALL_COLORS), highlightColor: "#FFE033",
+  const randomCap = () => {
+    const fontFamily = randomFrom(ALL_FONTS);
+    return {
+    style: randomFrom(AUTO_STYLES), fontFamily,
+    color: randomFrom(ALL_COLORS), highlightColor: defaultHighlightColor(fontFamily),
     fontSize: 20, outline: false, glowEnabled: false, outlineColor: "#000000", posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null, capitalize: false,
     vfxEffect: "none" as const,
-  });
+    };
+  };
 
   const randomizeOne = (id: string) => {
-    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily: randomFrom(ALL_FONTS), color: randomFrom(ALL_COLORS) });
+    const fontFamily = randomFrom(ALL_FONTS);
+    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily, color: randomFrom(ALL_COLORS), highlightColor: defaultHighlightColor(fontFamily) });
   };
 
   const randomizeAll = () => {

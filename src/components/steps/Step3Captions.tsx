@@ -32,6 +32,10 @@ function randomFrom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function defaultHighlightColor(font: FontChoice): string {
+  return font === "black-ops-one" ? "#FFFFFF" : "#000000";
+}
+
 const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
 
 export function Step3Captions() {
@@ -64,11 +68,13 @@ export function Step3Captions() {
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd, videoDuration);
   const effectiveDuration = totalEffectiveDuration(segments);
 
-  const randomCap = () => ({
+  const randomCap = () => {
+    const fontFamily = randomFrom(ALL_FONTS);
+    return {
     style: randomFrom(AUTO_STYLES),
-    fontFamily: randomFrom(ALL_FONTS),
+    fontFamily,
     color: randomFrom(ALL_COLORS),
-    highlightColor: randomFrom(ALL_COLORS),
+    highlightColor: defaultHighlightColor(fontFamily),
     fontSize: 20,
     outline: false,
     glowEnabled: false,
@@ -79,7 +85,8 @@ export function Step3Captions() {
     groupId: null as string | null,
     capitalize: false,
     vfxEffect: "none" as const,
-  });
+    };
+  };
 
   const splitToLines = (text: string): string[] => {
     const words = text.trim().split(/\s+/).filter(Boolean);
