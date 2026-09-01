@@ -464,21 +464,8 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         if (!parent) return;
 
         const parentRect = parent.getBoundingClientRect();
-        const elementRect = containerRef.current?.getBoundingClientRect();
-        if (!elementRect) return;
-
-        // Get the pointer position in screen space
-        // Calculate element center in screen space after drag
-        const elementCenterX = elementRect.left + elementRect.width / 2;
-        const elementCenterY = elementRect.top + elementRect.height / 2;
-
-        // Convert to percentage relative to parent
-        const relativeX = elementCenterX - parentRect.left;
-        const relativeY = elementCenterY - parentRect.top;
-
-        const newPosX = clamp((relativeX / parentRect.width) * 100, 5, 95);
-        const newPosY = clamp((relativeY / parentRect.height) * 100, 5, 95);
-
+        const newPosX = clamp(startPosRef.current.x + (info.offset.x / parentRect.width) * 100, 5, 95);
+        const newPosY = clamp(startPosRef.current.y + (info.offset.y / parentRect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
