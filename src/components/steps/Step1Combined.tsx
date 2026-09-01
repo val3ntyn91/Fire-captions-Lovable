@@ -42,6 +42,10 @@ function defaultHighlightColor(font: FontChoice): string {
   return font === "black-ops-one" ? "#FFFFFF" : "#000000";
 }
 
+function defaultOutlineColor(color: string): string {
+  return color.toUpperCase() === "#000000" ? "#FFFFFF" : "#000000";
+}
+
 const FRAME_W = 270;
 const FRAME_H = 480;
 
@@ -135,17 +139,19 @@ export function Step1Combined() {
   // --- Caption helpers ---
   const randomCap = () => {
     const fontFamily = randomFrom(ALL_FONTS);
+    const color = randomFrom(ALL_COLORS);
     return {
-    style: randomFrom(AUTO_STYLES), fontFamily,
-    color: randomFrom(ALL_COLORS), highlightColor: defaultHighlightColor(fontFamily),
-    fontSize: 20, outline: false, glowEnabled: true, outlineColor: "#000000", posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null, capitalize: false,
-    vfxEffect: "none" as const,
+      style: randomFrom(AUTO_STYLES), fontFamily,
+      color, highlightColor: defaultHighlightColor(fontFamily),
+      fontSize: 20, outline: true, glowEnabled: true, outlineColor: defaultOutlineColor(color), posX: 50, posY: 75, wordDuration: 1.2, groupId: null as string | null, capitalize: false,
+      vfxEffect: "none" as const,
     };
   };
 
   const randomizeOne = (id: string) => {
     const fontFamily = randomFrom(ALL_FONTS);
-    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily, color: randomFrom(ALL_COLORS), highlightColor: defaultHighlightColor(fontFamily) });
+    const color = randomFrom(ALL_COLORS);
+    updateCaption(id, { style: randomFrom(AUTO_STYLES), fontFamily, color, highlightColor: defaultHighlightColor(fontFamily), outline: true, outlineColor: defaultOutlineColor(color) });
   };
 
   const randomizeAll = () => {

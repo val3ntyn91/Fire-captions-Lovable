@@ -36,6 +36,10 @@ function defaultHighlightColor(font: FontChoice): string {
   return font === "black-ops-one" ? "#FFFFFF" : "#000000";
 }
 
+function defaultOutlineColor(color: string): string {
+  return color.toUpperCase() === "#000000" ? "#FFFFFF" : "#000000";
+}
+
 const GROUP_COLORS = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
 
 export function Step3Captions() {
@@ -70,15 +74,16 @@ export function Step3Captions() {
 
   const randomCap = () => {
     const fontFamily = randomFrom(ALL_FONTS);
+    const color = randomFrom(ALL_COLORS);
     return {
     style: randomFrom(AUTO_STYLES),
     fontFamily,
-    color: randomFrom(ALL_COLORS),
+    color,
     highlightColor: defaultHighlightColor(fontFamily),
     fontSize: 20,
-    outline: false,
+    outline: true,
     glowEnabled: true,
-    outlineColor: "#000000",
+    outlineColor: defaultOutlineColor(color),
     posX: 50,
     posY: 75,
     wordDuration: 1.2,

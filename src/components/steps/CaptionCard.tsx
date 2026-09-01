@@ -311,7 +311,7 @@ export function CaptionCard({
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
-                          onClick={() => onUpdate({ color: c })}
+                          onClick={() => onUpdate({ color: c, outline: true, outlineColor: c.toUpperCase() === "#000000" ? "#FFFFFF" : "#000000" })}
                           className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
                             caption.color === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
