@@ -252,7 +252,7 @@ function drawCaptionsOnFrame(
     }
   }
   for (const cap of ungrouped) {
-    posMap.set(cap.id, BASE_Y_PCT);
+    posMap.set(cap.id, cap.posY ?? BASE_Y_PCT);
   }
   for (const [, group] of grouped) {
     group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
@@ -291,7 +291,7 @@ function drawCaptionsOnFrame(
 
     if (!textToRender) continue;
 
-    const baseX = (50 / 100) * canvasW;
+    const baseX = ((cap.posX ?? 50) / 100) * canvasW;
     const baseY = (yPct / 100) * canvasH;
 
     // Get animation transform based on time since chunk appeared
