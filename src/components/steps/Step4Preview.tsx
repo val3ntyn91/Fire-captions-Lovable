@@ -348,6 +348,7 @@ function arePropsEqual(prevProps: any, nextProps: any) {
     prevProps.cap.vfxEffect === nextProps.cap.vfxEffect &&
     prevProps.cap.fontSize === nextProps.cap.fontSize &&
     prevProps.cap.outline === nextProps.cap.outline &&
+    prevProps.cap.glowEnabled === nextProps.cap.glowEnabled &&
     prevProps.cap.posX === nextProps.cap.posX &&
     prevProps.cap.posY === nextProps.cap.posY &&
     prevProps.cap.wordDuration === nextProps.cap.wordDuration &&
@@ -406,23 +407,23 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
     : 0;
 
   // Use highlight color for glow effects when outline is enabled
-  const glowColor = cap.highlightColor;
-  const outlineColor = cap.outlineColor || "#000000";
+  const glowColor = cap.glowEnabled ? cap.highlightColor : "transparent";
+  const outlineColor = cap.outline ? (cap.outlineColor || "#000000") : "transparent";
 
   // Build text shadow - outline toggle controls whether glow is applied
   let textShadow: string;
 
   if (isFlicker) {
     // Flicker: always has glow effect in shadow, outline controls which color
-    const flickerGlow = cap.outline ? glowColor : cap.color;
+    const flickerGlow = cap.glowEnabled ? glowColor : "transparent";
     textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 0 22px ${flickerGlow}`;
   } else if (isTypewriter) {
     // Typewriter: outline controls glow color (highlight vs none)
-    const typewriterGlow = cap.outline ? glowColor : "transparent";
-    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
+    const typewriterGlow = glowColor;
+    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.glowEnabled ? `, 0 0 10px ${typewriterGlow}` : ""}`;
   } else if (isNeon) {
-    // Neon: outline controls whether glowing rings appear
-    if (cap.outline) {
+    // Neon: glow and outline are independently controlled
+    if (cap.glowEnabled) {
       textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
     } else {
       textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
@@ -430,13 +431,13 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   } else if (isGlitch) {
     // Glitch: outline controls additional glow layer
     textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
-    if (cap.outline) {
+    if (cap.glowEnabled) {
       textShadow += `, 0 0 18px ${glowColor}`;
     }
   } else {
     // Default shadow: outline controls whether glow/highlight is added
     textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 3px 18px rgba(0,0,0,0.9)`;
-    if (cap.outline) {
+    if (cap.glowEnabled) {
       textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
     }
   }

@@ -297,9 +297,10 @@ function drawCaptionsOnFrame(
     // Get animation transform based on time since chunk appeared
     const anim = getAnimTransform(cap.style, chunkElapsed, chunkDur);
 
-    const fillColor = cap.style === "karaoke"
+    const fillColor = cap.style === "karaoke" && cap.glowEnabled
       ? (cap.highlightColor || "#FFE033")
       : (cap.color || "#ffffff");
+    const strokeColor = cap.outline ? (cap.outlineColor || "#000000") : "transparent";
 
     ctx.save();
     ctx.globalAlpha = anim.opacity;
@@ -323,10 +324,10 @@ function drawCaptionsOnFrame(
 
     if (isNeon) {
       // Neon glow layers
-      const glowColor = fillColor;
+      const glowColor = cap.glowEnabled ? fillColor : "transparent";
       ctx.shadowColor = glowColor;
-      ctx.shadowBlur = fontSize * 0.8;
-      ctx.strokeStyle = "#000000";
+      ctx.shadowBlur = cap.glowEnabled ? fontSize * 0.8 : 0;
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = glowColor;
@@ -347,14 +348,14 @@ function drawCaptionsOnFrame(
       ctx.fillText(textToRender, offset, offset * 0.5);
       
       ctx.globalAlpha = anim.opacity;
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = fillColor;
       ctx.fillText(textToRender, 0, 0);
     } else {
       // Standard rendering with outline
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = fillColor;

@@ -322,19 +322,20 @@ export function CaptionCard({
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Highlight/Glow Color
-                      {caption.outline && <span className="ml-1 text-primary text-[8px]">✓ ACTIVE</span>}
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Highlight/Glow Color</label>
+                      <Switch checked={caption.glowEnabled} onCheckedChange={(checked) => onUpdate({ glowEnabled: checked })} />
+                    </div>
                     <p className="mb-2 text-[8px] text-muted-foreground italic">
-                      {caption.outline ? "Applied to glow effects (flicker, neon, glitch styles)" : "Enable 'Outline' in Options to use"}
+                      {caption.glowEnabled ? "Applied to highlight and glow effects" : "Disabled"}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
                           onClick={() => onUpdate({ highlightColor: c })}
-                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
+                          disabled={!caption.glowEnabled}
+                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
                             caption.highlightColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
@@ -344,14 +345,18 @@ export function CaptionCard({
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline Color</label>
-                    <p className="mb-2 text-[8px] text-muted-foreground italic">Color of text outline/stroke</p>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline Color</label>
+                      <Switch checked={caption.outline} onCheckedChange={(checked) => onUpdate({ outline: checked })} />
+                    </div>
+                    <p className="mb-2 text-[8px] text-muted-foreground italic">{caption.outline ? "Color of text outline/stroke" : "Disabled"}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
                           onClick={() => onUpdate({ outlineColor: c })}
-                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
+                          disabled={!caption.outline}
+                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
                             caption.outlineColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
@@ -374,12 +379,8 @@ export function CaptionCard({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Outline/Glow</label>
-                      <Switch
-                        checked={caption.outline}
-                        onCheckedChange={(checked) => onUpdate({ outline: checked })}
-                      />
-                      <p className="text-[8px] text-muted-foreground">Enables highlight color effect</p>
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline</label>
+                      <p className="text-[8px] text-muted-foreground">Toggle outline color</p>
                     </div>
                   </div>
                   <div>

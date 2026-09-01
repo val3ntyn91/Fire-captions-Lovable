@@ -65,6 +65,7 @@ export interface CaptionSegment {
   highlightColor: string;
   fontSize: number;
   outline: boolean;
+  glowEnabled: boolean;
   outlineColor: string;
   posX: number;
   posY: number;
