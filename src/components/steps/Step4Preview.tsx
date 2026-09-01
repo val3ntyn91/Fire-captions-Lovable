@@ -798,6 +798,16 @@ export function Step4Preview() {
                 groupColor={cap.groupId ? groupColorMap.get(cap.groupId) : undefined}
                 groupSize={groupSize}
                 visibilityStatus={visibilityStatus}
+                leading={
+                  <input
+                    type="checkbox"
+                    checked={selectedCaptionId === cap.id}
+                    onChange={() => handleCaptionSelect(cap.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-5 w-5 cursor-pointer rounded border-primary/50 bg-primary/20 accent-primary"
+                    aria-label={`Select caption ${i + 1}`}
+                  />
+                }
               />
             );
           })}

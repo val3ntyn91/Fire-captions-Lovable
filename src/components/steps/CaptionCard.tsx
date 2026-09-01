@@ -158,7 +158,7 @@ export function CaptionCard({
           value={caption.text}
           onChange={(e) => { e.stopPropagation(); onUpdate({ text: e.target.value }); }}
           onClick={(e) => e.stopPropagation()}
-          className="min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-border/50 bg-background/20 px-1.5 py-1 text-sm font-medium text-foreground placeholder:text-muted-foreground transition-colors hover:border-primary/40 focus:border-primary/60 focus:bg-background/40 focus:outline-none"
         />
         <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
           <input type="number" min="0" step="0.1" value={caption.start.toFixed(1)}
