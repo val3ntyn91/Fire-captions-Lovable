@@ -164,12 +164,12 @@ export function CaptionCard({
           <input type="number" min="0" step="0.1" value={caption.start.toFixed(1)}
             onChange={(e) => onUpdate({ start: Math.max(0, Number(e.target.value)) })}
             onClick={(e) => e.stopPropagation()}
-            className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption start time" />
+            className="w-11 appearance-none rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="Caption start time" />
           <span>–</span>
           <input type="number" min="0" step="0.1" value={caption.end.toFixed(1)}
             onChange={(e) => onUpdate({ end: Math.max(caption.start + 0.1, Number(e.target.value)) })}
             onClick={(e) => e.stopPropagation()}
-            className="w-11 rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground" aria-label="Caption end time" />
+            className="w-11 appearance-none rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="Caption end time" />
           <span>s</span>
         </div>
         <button
