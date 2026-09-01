@@ -150,7 +150,7 @@ export function PreviewCaptionEditor({ caption, onClose }: Props) {
                   {ALL_COLORS.map((c) => (
                     <button
                       key={c}
-                      onClick={() => update({ color: c })}
+                      onClick={() => update({ color: c, outline: true, outlineColor: c.toUpperCase() === "#000000" ? "#FFFFFF" : "#000000" })}
                       className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
                         caption.color === c ? "border-foreground scale-110" : "border-transparent"
                       }`}

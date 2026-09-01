@@ -88,8 +88,9 @@ interface CaptionCardProps {
   onRemove: () => void;
   /** Render a leading element (e.g. checkbox for Step3) */
   leading?: React.ReactNode;
-  /** Optional group color indicator */
   groupColor?: string;
+  groupSize?: number;
+  visibilityStatus?: "partly" | "outside";
   /** Optional callback for tracking modifications */
   onModify?: (field: string, value: string) => void;
 }
@@ -103,6 +104,8 @@ export function CaptionCard({
   onRemove,
   leading,
   groupColor,
+  groupSize = 0,
+  visibilityStatus,
   onModify,
 }: CaptionCardProps) {
   const [expandedSection, setExpandedSection] = useState<ExpandedSection>(null);
@@ -113,21 +116,36 @@ export function CaptionCard({
 
   return (
     <div
+      style={groupColor && !visibilityStatus ? {
+        borderColor: groupColor,
+        backgroundColor: `color-mix(in srgb, ${groupColor} 14%, transparent)`,
+      } : undefined}
       className={`group rounded-xl border transition-all duration-300 ease-in-out cursor-pointer ${
-        isActive
-          ? "border-primary/70 bg-gradient-to-br from-primary/10 to-primary/5 shadow-md shadow-primary/20 ring-1 ring-primary/30"
-          : "border-border bg-card hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/8 hover:to-primary/3 hover:shadow-md hover:shadow-primary/15 hover:ring-1 hover:ring-primary/20"
+        visibilityStatus
+          ? "border-destructive/60 bg-destructive/10"
+          : groupColor
+            ? ""
+            : isActive
+              ? "border-primary/70 bg-gradient-to-br from-primary/10 to-primary/5 shadow-md shadow-primary/20 ring-1 ring-primary/30"
+              : "border-border bg-card hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/8 hover:to-primary/3 hover:shadow-md hover:shadow-primary/15 hover:ring-1 hover:ring-primary/20"
       }`}
       onClick={onSelect}
     >
       {/* Header row */}
       <div className="flex items-center gap-2 px-3 py-2.5">
         {leading}
-        {groupColor && (
+        {groupColor && groupSize > 1 && (
           <span
-            className="h-2 w-2 rounded-full flex-shrink-0 ring-2 ring-background"
-            style={{ backgroundColor: groupColor }}
-          />
+            className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap ${visibilityStatus ? "bg-destructive/20 text-destructive" : ""}`}
+            style={visibilityStatus ? undefined : { color: groupColor, backgroundColor: `color-mix(in srgb, ${groupColor} 18%, transparent)` }}
+          >
+            Grouped({groupSize})
+          </span>
+        )}
+        {visibilityStatus && (
+          <span className="rounded-md bg-destructive/20 px-1.5 py-0.5 text-[9px] font-bold text-destructive whitespace-nowrap">
+            {visibilityStatus === "partly" ? "Partly visible" : "Not visible"}
+          </span>
         )}
         <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[9px] font-bold transition-all duration-300 ${
           isActive
@@ -140,11 +158,20 @@ export function CaptionCard({
           value={caption.text}
           onChange={(e) => { e.stopPropagation(); onUpdate({ text: e.target.value }); }}
           onClick={(e) => e.stopPropagation()}
-          className="min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-border/50 bg-background/20 px-1.5 py-1 text-sm font-medium text-foreground placeholder:text-muted-foreground transition-colors hover:border-primary/40 focus:border-primary/60 focus:bg-background/40 focus:outline-none"
         />
-        <span className="rounded-md bg-secondary/60 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground whitespace-nowrap">
-          {caption.start.toFixed(1)}–{caption.end.toFixed(1)}s
-        </span>
+        <div className="flex items-center gap-1 text-[9px] text-muted-foreground whitespace-nowrap">
+          <input type="number" min="0" step="0.1" value={caption.start.toFixed(1)}
+            onChange={(e) => onUpdate({ start: Math.max(0, Number(e.target.value)) })}
+            onClick={(e) => e.stopPropagation()}
+            className="w-11 appearance-none rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="Caption start time" />
+          <span>–</span>
+          <input type="number" min="0" step="0.1" value={caption.end.toFixed(1)}
+            onChange={(e) => onUpdate({ end: Math.max(caption.start + 0.1, Number(e.target.value)) })}
+            onClick={(e) => e.stopPropagation()}
+            className="w-11 appearance-none rounded border border-border bg-background px-1 py-0.5 text-center text-[9px] text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="Caption end time" />
+          <span>s</span>
+        </div>
         <button
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           className="rounded p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
@@ -284,7 +311,7 @@ export function CaptionCard({
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
-                          onClick={() => onUpdate({ color: c })}
+                          onClick={() => onUpdate({ color: c, outline: true, outlineColor: c.toUpperCase() === "#000000" ? "#FFFFFF" : "#000000" })}
                           className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
                             caption.color === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
@@ -295,19 +322,20 @@ export function CaptionCard({
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Highlight/Glow Color
-                      {caption.outline && <span className="ml-1 text-primary text-[8px]">✓ ACTIVE</span>}
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Highlight/Glow Color</label>
+                      <Switch checked={caption.glowEnabled} onCheckedChange={(checked) => onUpdate({ glowEnabled: checked })} />
+                    </div>
                     <p className="mb-2 text-[8px] text-muted-foreground italic">
-                      {caption.outline ? "Applied to glow effects (flicker, neon, glitch styles)" : "Enable 'Outline' in Options to use"}
+                      {caption.glowEnabled ? "Applied to highlight and glow effects" : "Disabled"}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
                           onClick={() => onUpdate({ highlightColor: c })}
-                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
+                          disabled={!caption.glowEnabled}
+                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
                             caption.highlightColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
@@ -317,14 +345,18 @@ export function CaptionCard({
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline Color</label>
-                    <p className="mb-2 text-[8px] text-muted-foreground italic">Color of text outline/stroke</p>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline Color</label>
+                      <Switch checked={caption.outline} onCheckedChange={(checked) => onUpdate({ outline: checked })} />
+                    </div>
+                    <p className="mb-2 text-[8px] text-muted-foreground italic">{caption.outline ? "Color of text outline/stroke" : "Disabled"}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {COLOR_PALETTE.map((c) => (
                         <button
                           key={c}
                           onClick={() => onUpdate({ outlineColor: c })}
-                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 ${
+                          disabled={!caption.outline}
+                          className={`h-5 w-5 rounded-full border-2 transition-all hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
                             caption.outlineColor === c ? "border-primary scale-110 ring-1 ring-primary/30" : "border-transparent"
                           }`}
                           style={{ backgroundColor: c }}
@@ -347,12 +379,8 @@ export function CaptionCard({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Outline/Glow</label>
-                      <Switch
-                        checked={caption.outline}
-                        onCheckedChange={(checked) => onUpdate({ outline: checked })}
-                      />
-                      <p className="text-[8px] text-muted-foreground">Enables highlight color effect</p>
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Font Outline</label>
+                      <p className="text-[8px] text-muted-foreground">Toggle outline color</p>
                     </div>
                   </div>
                   <div>

@@ -26,6 +26,19 @@ export type StylePreset =
 
 export type VFXEffect = "none" | "lightning" | "flames" | "smoke" | "sparks" | "frost-particles";
 
+export type HookEffect = "none" | "zoom-punch" | "glitch-cut" | "zoom-glitch-combo";
+
+export interface HookInstance {
+  id: string;
+  effect: HookEffect;
+  startTime: number; // when to start the hook effect
+  duration: number; // how long the effect lasts (0.5-2)
+}
+
+export interface HookSettings {
+  hooks: HookInstance[]; // array of hook effects at different times
+}
+
 export type FontChoice =
   | "russo-one"
   | "bebas-neue"
@@ -52,6 +65,7 @@ export interface CaptionSegment {
   highlightColor: string;
   fontSize: number;
   outline: boolean;
+  glowEnabled: boolean;
   outlineColor: string;
   posX: number;
   posY: number;
@@ -104,6 +118,8 @@ interface CaptionContextType {
   removeVideoSegment: (id: string) => void;
   selectVideoSegment: (id: string | null) => void;
   deleteSelectedSegments: () => void;
+  hookSettings: HookSettings;
+  setHookSettings: (settings: HookSettings) => void;
   undo: () => void;
   canUndo: boolean;
 }
@@ -121,6 +137,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState<number | null>(null);
   const [videoSegments, setVideoSegments] = useState<VideoSegment[]>([]);
+  const [hookSettings, setHookSettings] = useState<HookSettings>({ hooks: [] });
   const undoStack = useRef<CaptionSegment[][]>([]);
   const mediaUrlsRef = useRef<Map<string, string>>(new Map());
 
@@ -231,6 +248,7 @@ export function CaptionProvider({ children }: { children: ReactNode }) {
         videoSegments, setVideoSegments,
         addVideoSegment, updateVideoSegment, removeVideoSegment,
         selectVideoSegment, deleteSelectedSegments,
+        hookSettings, setHookSettings,
         undo, canUndo,
       }}
     >

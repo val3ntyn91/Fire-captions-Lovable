@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
+import { Fragment } from "react";
 import { useCaptionStore, type CaptionSegment, type FontChoice, type StylePreset } from "@/lib/caption-context";
 import { Play, Pause, SkipBack, Trash2, Volume2, VolumeX, Undo2, CircleAlert as AlertCircle } from "lucide-react";
 import { formatTime } from "@/lib/format-time";
 import { motion, AnimatePresence } from "framer-motion";
 import { CaptionCard } from "./CaptionCard";
 import { VFXLayer } from "@/components/VFXLayer";
+import { HookEffectLayer } from "@/components/HookEffectLayer";
+import { HookEffectsManager } from "./HookEffectsManager";
 import {
   getPlayableSegments,
   totalEffectiveDuration,
@@ -345,6 +348,7 @@ function arePropsEqual(prevProps: any, nextProps: any) {
     prevProps.cap.vfxEffect === nextProps.cap.vfxEffect &&
     prevProps.cap.fontSize === nextProps.cap.fontSize &&
     prevProps.cap.outline === nextProps.cap.outline &&
+    prevProps.cap.glowEnabled === nextProps.cap.glowEnabled &&
     prevProps.cap.posX === nextProps.cap.posX &&
     prevProps.cap.posY === nextProps.cap.posY &&
     prevProps.cap.wordDuration === nextProps.cap.wordDuration &&
@@ -394,26 +398,32 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   const charCount = displayChunk.length;
   const scaledFontSize = charCount > 12 ? Math.max(8, Math.round(cap.fontSize * (12 / charCount))) : charCount > 8 ? Math.max(8, Math.round(cap.fontSize * 0.85)) : cap.fontSize;
   const textTransform = cap.capitalize ? ("uppercase" as const) : ("none" as const);
-  const wordColor = isKaraoke ? (cap.highlightColor || "#FFE033") : cap.color;
+  const baseColor = cap.color;
+  const highlightColor = cap.highlightColor || "#FFE033";
+  const displayWords = displayChunk.split(/(\s+)/);
+  const wordCount = displayWords.filter((word) => word.trim()).length;
+  const highlightedWordCount = isKaraoke
+    ? Math.min(wordCount, Math.floor((Math.max(0, currentTime - (cap.start + chunkIdx * chunkDur)) / chunkDur) * wordCount) + 1)
+    : 0;
 
   // Use highlight color for glow effects when outline is enabled
-  const glowColor = cap.highlightColor;
-  const outlineColor = cap.outlineColor || "#000000";
+  const glowColor = cap.glowEnabled ? cap.highlightColor : "transparent";
+  const outlineColor = cap.outline ? (cap.outlineColor || "#000000") : "transparent";
 
   // Build text shadow - outline toggle controls whether glow is applied
   let textShadow: string;
 
   if (isFlicker) {
     // Flicker: always has glow effect in shadow, outline controls which color
-    const flickerGlow = cap.outline ? glowColor : cap.color;
+    const flickerGlow = cap.glowEnabled ? glowColor : "transparent";
     textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 0 22px ${flickerGlow}`;
   } else if (isTypewriter) {
     // Typewriter: outline controls glow color (highlight vs none)
-    const typewriterGlow = cap.outline ? glowColor : "transparent";
-    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.outline ? `, 0 0 10px ${typewriterGlow}` : ""}`;
+    const typewriterGlow = glowColor;
+    textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}${cap.glowEnabled ? `, 0 0 10px ${typewriterGlow}` : ""}`;
   } else if (isNeon) {
-    // Neon: outline controls whether glowing rings appear
-    if (cap.outline) {
+    // Neon: glow and outline are independently controlled
+    if (cap.glowEnabled) {
       textShadow = `0 0 7px ${glowColor}, 0 0 20px ${glowColor}, 0 0 40px ${glowColor}, 0 0 80px ${glowColor}, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
     } else {
       textShadow = `-2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
@@ -421,13 +431,13 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
   } else if (isGlitch) {
     // Glitch: outline controls additional glow layer
     textShadow = `-4px -2px 0 #ff0040, 4px 2px 0 #00ffff, -2px -2px 0 ${outlineColor}, 2px -2px 0 ${outlineColor}, -2px 2px 0 ${outlineColor}, 2px 2px 0 ${outlineColor}`;
-    if (cap.outline) {
+    if (cap.glowEnabled) {
       textShadow += `, 0 0 18px ${glowColor}`;
     }
   } else {
     // Default shadow: outline controls whether glow/highlight is added
     textShadow = `-3px -3px 0 ${outlineColor}, 3px -3px 0 ${outlineColor}, -3px 3px 0 ${outlineColor}, 3px 3px 0 ${outlineColor}, 0 3px 18px rgba(0,0,0,0.9)`;
-    if (cap.outline) {
+    if (cap.glowEnabled) {
       textShadow += `, 0 0 15px ${glowColor}, 0 0 30px ${glowColor}`;
     }
   }
@@ -455,21 +465,8 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         if (!parent) return;
 
         const parentRect = parent.getBoundingClientRect();
-        const elementRect = containerRef.current?.getBoundingClientRect();
-        if (!elementRect) return;
-
-        // Get the pointer position in screen space
-        // Calculate element center in screen space after drag
-        const elementCenterX = elementRect.left + elementRect.width / 2;
-        const elementCenterY = elementRect.top + elementRect.height / 2;
-
-        // Convert to percentage relative to parent
-        const relativeX = elementCenterX - parentRect.left;
-        const relativeY = elementCenterY - parentRect.top;
-
-        const newPosX = clamp((relativeX / parentRect.width) * 100, 5, 95);
-        const newPosY = clamp((relativeY / parentRect.height) * 100, 5, 95);
-
+        const newPosX = clamp(startPosRef.current.x + (info.offset.x / parentRect.width) * 100, 5, 95);
+        const newPosY = clamp(startPosRef.current.y + (info.offset.y / parentRect.height) * 100, 5, 95);
         onDragEnd(cap.id, newPosX, newPosY);
       }}
       onClick={(e: React.MouseEvent) => {
@@ -490,12 +487,20 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
         <span
           style={{
             fontFamily: fontInfo.css, fontSize: `${scaledFontSize}px`, fontWeight: "bold",
-            color: wordColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none",
+            color: baseColor, textShadow, textTransform, whiteSpace: "nowrap", userSelect: "none",
             outline: isSelected ? "2px solid hsl(var(--primary))" : "none",
             outlineOffset: "4px", borderRadius: "4px",
           }}
         >
-          {displayChunk}
+          {displayWords.map((word, index) => {
+            if (!isKaraoke || !word.trim()) return <Fragment key={`${word}-${index}`}>{word}</Fragment>;
+            const wordIndex = displayWords.slice(0, index + 1).filter((item) => item.trim()).length;
+            return (
+              <span key={`${word}-${index}`} style={{ color: wordIndex <= highlightedWordCount ? highlightColor : baseColor }}>
+                {word}
+              </span>
+            );
+          })}
           {showCursor && <span className="animate-pulse ml-0.5">▌</span>}
         </span>
       </motion.div>
@@ -510,7 +515,7 @@ const PreviewCaptionBlock = memo(function PreviewCaptionBlock({
 }, arePropsEqual);
 
 export function Step4Preview() {
-  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo } = useCaptionStore();
+  const { captions, updateCaption, removeCaption, currentMediaUrl, setCurrentStep, trimStart, trimEnd, videoSegments, undo, canUndo, hookSettings } = useCaptionStore();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [effectiveTime, setEffectiveTime] = useState(0);
@@ -568,14 +573,25 @@ export function Step4Preview() {
       const t = v.currentTime;
       const currentSegIdx = segIndexRef.current;
       const seg = segments[currentSegIdx];
-      if (seg && t >= seg.end - 0.03) {
-        const nextIdx = currentSegIdx + 1;
-        if (nextIdx < segments.length) {
-          segIndexRef.current = nextIdx;
-          v.currentTime = segments[nextIdx].start;
-        } else {
-          v.pause();
-          segIndexRef.current = segments.length - 1;
+
+      // Check if we're still within the current segment
+      if (seg && (t < seg.start || t >= seg.end)) {
+        // We've left the current segment, find the correct one
+        const newSegIdx = findSegmentIndex(t, segments);
+        if (newSegIdx >= 0) {
+          // Found a valid segment
+          segIndexRef.current = newSegIdx;
+        } else if (t >= seg.end) {
+          // We've passed the end of current segment, try next segment
+          const nextIdx = currentSegIdx + 1;
+          if (nextIdx < segments.length) {
+            segIndexRef.current = nextIdx;
+            v.currentTime = segments[nextIdx].start;
+          } else {
+            // No more segments, stop playback
+            v.pause();
+            segIndexRef.current = segments.length - 1;
+          }
         }
       }
       setEffectiveTime(realToEffective(v.currentTime, segments));
@@ -637,9 +653,16 @@ export function Step4Preview() {
   }, [videoSegments, trimStart, trimEnd, duration]);
 
   const stackedCaptions = getActiveCaptions(captions, effectiveTime);
+  const groupColorMap = new Map<string, string>();
+  const groupColors = ["#FF6B35", "#00E5FF", "#A855F7", "#7FFF00", "#FF3366", "#FACC15", "#14B8A6"];
+  captions.forEach((caption) => {
+    if (caption.groupId && !groupColorMap.has(caption.groupId)) {
+      groupColorMap.set(caption.groupId, groupColors[groupColorMap.size % groupColors.length]);
+    }
+  });
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 lg:flex-row lg:items-start lg:justify-center lg:gap-8">
+    <div className="mx-auto flex w-full max-w-full flex-col items-center gap-6 px-2 sm:px-4 md:max-w-6xl lg:flex-row lg:items-start lg:justify-center lg:gap-8">
       {/* Left: Video preview */}
       <div className="flex flex-col items-center gap-4">
         {totalDur > 0 && totalDur < duration && (
@@ -661,6 +684,22 @@ export function Step4Preview() {
               No video uploaded.
             </div>
           )}
+
+          {/* Hook effect overlay - render first hook only */}
+          {hookSettings.hooks.length > 0 && (() => {
+            const hook = hookSettings.hooks[0];
+            const isActive = effectiveTime >= hook.startTime && effectiveTime < hook.startTime + hook.duration;
+            const timeInEffect = effectiveTime - hook.startTime;
+            return (
+              <HookEffectLayer
+                key={hook.id}
+                effect={hook.effect}
+                isActive={isActive}
+                duration={hook.duration}
+                timeInEffect={Math.max(0, timeInEffect)}
+              />
+            );
+          })()}
 
           <AnimatePresence>
             {stackedCaptions.map((item) => (
@@ -733,7 +772,7 @@ export function Step4Preview() {
       </div>
 
       {/* Right: All captions with inline editing */}
-      <div className="w-full max-w-[360px]">
+      <div className="w-full min-w-0 flex-1">
         <h3 className="mb-3 font-display text-sm tracking-wide text-foreground">
           All Captions ({captions.length})
         </h3>
@@ -741,18 +780,42 @@ export function Step4Preview() {
           {captions.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No captions yet.</p>
           )}
-          {captions.map((cap, i) => (
-            <CaptionCard
-              key={cap.id}
-              caption={cap}
-              index={i}
-              isActive={selectedCaptionId === cap.id}
-              onSelect={() => handleCaptionSelect(cap.id)}
-              onUpdate={(updates) => updateCaption(cap.id, updates)}
-              onRemove={() => removeCaption(cap.id)}
-            />
-          ))}
+          {captions.map((cap, i) => {
+            const groupSize = cap.groupId ? captions.filter((caption) => caption.groupId === cap.groupId).length : 0;
+            const visibilityStatus = totalDur > 0 && cap.start >= totalDur
+              ? "outside" as const
+              : totalDur > 0 && cap.end > totalDur
+                ? "partly" as const
+                : undefined;
+            return (
+              <CaptionCard
+                key={cap.id}
+                caption={cap}
+                index={i}
+                isActive={selectedCaptionId === cap.id}
+                onSelect={() => handleCaptionSelect(cap.id)}
+                onUpdate={(updates) => updateCaption(cap.id, updates)}
+                onRemove={() => removeCaption(cap.id)}
+                groupColor={cap.groupId ? groupColorMap.get(cap.groupId) : undefined}
+                groupSize={groupSize}
+                visibilityStatus={visibilityStatus}
+                leading={
+                  <input
+                    type="checkbox"
+                    checked={selectedCaptionId === cap.id}
+                    onChange={() => handleCaptionSelect(cap.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-5 w-5 cursor-pointer rounded border-primary/50 bg-primary/20 accent-primary"
+                    aria-label={`Select caption ${i + 1}`}
+                  />
+                }
+              />
+            );
+          })}
         </div>
+
+        {/* Hook Effects Manager */}
+        <HookEffectsManager totalDuration={totalDur} />
       </div>
     </div>
   );

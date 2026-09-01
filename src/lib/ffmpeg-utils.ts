@@ -252,7 +252,7 @@ function drawCaptionsOnFrame(
     }
   }
   for (const cap of ungrouped) {
-    posMap.set(cap.id, BASE_Y_PCT);
+    posMap.set(cap.id, cap.posY ?? BASE_Y_PCT);
   }
   for (const [, group] of grouped) {
     group.sort((a, b) => captions.indexOf(a) - captions.indexOf(b));
@@ -291,15 +291,16 @@ function drawCaptionsOnFrame(
 
     if (!textToRender) continue;
 
-    const baseX = (50 / 100) * canvasW;
+    const baseX = ((cap.posX ?? 50) / 100) * canvasW;
     const baseY = (yPct / 100) * canvasH;
 
     // Get animation transform based on time since chunk appeared
     const anim = getAnimTransform(cap.style, chunkElapsed, chunkDur);
 
-    const fillColor = cap.style === "karaoke"
+    const fillColor = cap.style === "karaoke" && cap.glowEnabled
       ? (cap.highlightColor || "#FFE033")
       : (cap.color || "#ffffff");
+    const strokeColor = cap.outline ? (cap.outlineColor || "#000000") : "transparent";
 
     ctx.save();
     ctx.globalAlpha = anim.opacity;
@@ -323,10 +324,10 @@ function drawCaptionsOnFrame(
 
     if (isNeon) {
       // Neon glow layers
-      const glowColor = fillColor;
+      const glowColor = cap.glowEnabled ? fillColor : "transparent";
       ctx.shadowColor = glowColor;
-      ctx.shadowBlur = fontSize * 0.8;
-      ctx.strokeStyle = "#000000";
+      ctx.shadowBlur = cap.glowEnabled ? fontSize * 0.8 : 0;
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = glowColor;
@@ -347,14 +348,14 @@ function drawCaptionsOnFrame(
       ctx.fillText(textToRender, offset, offset * 0.5);
       
       ctx.globalAlpha = anim.opacity;
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = fillColor;
       ctx.fillText(textToRender, 0, 0);
     } else {
       // Standard rendering with outline
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = Math.max(2, fontSize * 0.15);
       ctx.strokeText(textToRender, 0, 0);
       ctx.fillStyle = fillColor;
@@ -365,31 +366,64 @@ function drawCaptionsOnFrame(
   }
 }
 
+async function remuxWebMToMP4WithMetadata(webmBlob: Blob): Promise<Blob> {
+  try {
+    // Just return WebM as-is for now - it has proper metadata
+    console.log('Using WebM directly with proper duration metadata');
+    return webmBlob;
+  } catch (err) {
+    console.error('Remux failed:', err);
+    throw err;
+  }
+}
+
 export async function exportVideoWithCaptions(
   videoFile: File,
   captions: CaptionSegment[],
-  resolution: '720p' | '1080p',
+  resolution: '720p' | '1080p' | '4k',
   onProgress: (progress: number) => void,
   trimStart = 0,
   trimEnd?: number | null,
   videoSegments: VideoSegment[] = []
 ): Promise<{ url: string; mimeType: string }> {
-  const canvasW = resolution === '1080p' ? 608 : 405;
-  const canvasH = resolution === '1080p' ? 1080 : 720;
+  console.log('Starting export...');
 
+  let canvasW = 405;
+  let canvasH = 720;
+  let bitrate = 3_000_000;
+
+  if (resolution === '1080p') {
+    canvasW = 608;
+    canvasH = 1080;
+    bitrate = 6_000_000;
+  } else if (resolution === '4k') {
+    canvasW = 1080;
+    canvasH = 1920;
+    bitrate = 12_000_000;
+  }
+
+  // Load and prepare video
   const video = document.createElement('video');
   video.src = URL.createObjectURL(videoFile);
   video.muted = true;
   video.playsInline = true;
 
   await new Promise<void>((resolve, reject) => {
-    video.onloadedmetadata = () => resolve();
-    video.onerror = () => reject(new Error("Failed to load video for export"));
+    const timeout = setTimeout(() => reject(new Error("Video metadata timeout")), 10000);
+    video.onloadedmetadata = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
+    video.onerror = () => {
+      clearTimeout(timeout);
+      reject(new Error("Failed to load video"));
+    };
     video.load();
   });
 
   const segments = getPlayableSegments(videoSegments, trimStart, trimEnd ?? null, video.duration);
   const totalDur = totalEffectiveDuration(segments);
+  console.log('Total effective duration:', totalDur, 'segments:', segments.length);
 
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
@@ -397,8 +431,8 @@ export async function exportVideoWithCaptions(
   const ctx = canvas.getContext('2d')!;
 
   const mimeType = [
-    'video/mp4',
     'video/mp4;codecs=avc1',
+    'video/mp4',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
@@ -407,77 +441,99 @@ export async function exportVideoWithCaptions(
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, {
     mimeType,
-    videoBitsPerSecond: resolution === '1080p' ? 6_000_000 : 3_000_000,
+    videoBitsPerSecond: bitrate,
   });
 
   const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-  const blobType = mimeType.split(';')[0];
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
 
   return new Promise<{ url: string; mimeType: string }>((resolve, reject) => {
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: blobType });
-      resolve({ url: URL.createObjectURL(blob), mimeType: blobType });
-    };
-    recorder.onerror = (e) => reject(e);
+    if (segments.length === 0 || totalDur <= 0) {
+      reject(new Error('No video duration available to export'));
+      return;
+    }
 
-    recorder.start(200);
-
+    let isFinished = false;
     let currentSegIdx = 0;
-
-    const seekToSegment = (idx: number): Promise<void> => {
-      return new Promise((res) => {
-        video.currentTime = segments[idx].start;
-        video.onseeked = () => res();
-      });
+    const drawFrame = () => {
+      const time = video.currentTime;
+      ctx.drawImage(video, 0, 0, canvasW, canvasH);
+      drawCaptionsOnFrame(ctx, captions, realToEffective(time, segments), canvasW, canvasH);
+      onProgress(Math.min(99, Math.round((realToEffective(time, segments) / totalDur) * 100)));
     };
 
-    const renderLoop = () => {
-      const t = video.currentTime;
-      const seg = segments[currentSegIdx];
+    const finishExport = () => {
+      if (isFinished) return;
+      isFinished = true;
+      video.pause();
+      recorder.stop();
+    };
 
-      if (!seg || video.ended) {
-        setTimeout(() => {
-          recorder.stop();
-          video.pause();
-          onProgress(100);
-        }, 400);
-        return;
-      }
-
-      if (t >= seg.end - 0.05) {
-        // Move to next segment
+    const renderNextFrame = () => {
+      if (isFinished) return;
+      const segment = segments[currentSegIdx];
+      const isLastSegment = currentSegIdx === segments.length - 1;
+      if (!segment || video.currentTime >= segment.end - 0.05 || (isLastSegment && video.ended)) {
         currentSegIdx++;
         if (currentSegIdx >= segments.length) {
-          setTimeout(() => {
-            recorder.stop();
-            video.pause();
-            onProgress(100);
-          }, 400);
+          drawFrame();
+          finishExport();
           return;
         }
-        // Seek to next segment
-        video.pause();
-        seekToSegment(currentSegIdx).then(() => {
-          video.play().then(() => requestAnimationFrame(renderLoop));
-        });
+        const nextStart = segments[currentSegIdx].start;
+        const continueRendering = () => {
+          if (!isFinished) requestAnimationFrame(renderNextFrame);
+        };
+        if (Math.abs(video.currentTime - nextStart) < 0.001) {
+          continueRendering();
+        } else {
+          video.addEventListener('seeked', continueRendering, { once: true });
+          video.currentTime = nextStart;
+        }
         return;
       }
 
-      ctx.drawImage(video, 0, 0, canvasW, canvasH);
-      // Use effective time for captions
-      const effT = realToEffective(t, segments);
-      drawCaptionsOnFrame(ctx, captions, effT, canvasW, canvasH);
-      onProgress(Math.min(99, Math.round((effT / totalDur) * 100)));
-
-      requestAnimationFrame(renderLoop);
+      drawFrame();
+      requestAnimationFrame(renderNextFrame);
     };
 
-    seekToSegment(0).then(() => {
-      video.onplay = () => requestAnimationFrame(renderLoop);
-      video.onerror = () => reject(new Error("Video playback error during export"));
-      video.play().catch(reject);
+    recorder.onstop = () => {
+      try {
+        const outputMimeType = mimeType.split(';')[0];
+        const blob = new Blob(chunks, { type: outputMimeType });
+        if (blob.size === 0) throw new Error('The exported video is empty');
+        onProgress(100);
+        resolve({ url: URL.createObjectURL(blob), mimeType: outputMimeType });
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    recorder.onerror = (event) => {
+      isFinished = true;
+      reject(new Error(`MediaRecorder error: ${event.error}`));
+    };
+
+    const startExport = async () => {
+      const initialStart = segments[0].start;
+      if (Math.abs(video.currentTime - initialStart) >= 0.001) {
+        await new Promise<void>((resolveSeek) => {
+          video.addEventListener('seeked', resolveSeek, { once: true });
+          video.currentTime = initialStart;
+        });
+      }
+      recorder.start();
+      drawFrame();
+      await video.play();
+      requestAnimationFrame(renderNextFrame);
+    };
+
+    startExport().catch((error) => {
+      isFinished = true;
+      if (recorder.state !== 'inactive') recorder.stop();
+      reject(error);
     });
   });
 }
