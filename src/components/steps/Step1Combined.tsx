@@ -495,9 +495,26 @@ export function Step1Combined() {
 
           {/* Caption List */}
           <div className="rounded-xl border border-border bg-card p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground">Captions ({captions.length})</h3>
-              <div className="flex items-center gap-2">
+            <div className="mb-3 flex min-h-10 items-center gap-2 overflow-x-auto">
+              <h3 className="mr-auto shrink-0 text-sm font-bold text-foreground">Captions ({captions.length})</h3>
+              <div className="flex shrink-0 items-center gap-2">
+                {selectedIds.size > 0 && (
+                  <span className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">
+                    {selectedIds.size} selected
+                  </span>
+                )}
+                {selectedIds.size >= 2 && (
+                  <button onClick={handleGroup}
+                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-accent px-3 py-2 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-primary/40">
+                    <Link className="h-4 w-4" /> Group Selected
+                  </button>
+                )}
+                {anySelectedHasGroup && (
+                  <button onClick={handleUngroup}
+                    className="flex items-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive transition-all hover:bg-destructive/20">
+                    <Unlink className="h-4 w-4" /> Ungroup
+                  </button>
+                )}
                 <button onClick={undo} disabled={!canUndo}
                   className="flex items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-foreground hover:bg-secondary/70 disabled:opacity-40">
                   <Undo2 className="h-4 w-4" /> Undo
@@ -511,29 +528,6 @@ export function Step1Combined() {
                 </button>
               </div>
             </div>
-
-            {/* Group / Ungroup toolbar */}
-            {selectedIds.size > 0 && (
-              <div className="mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2">
-                <span className="text-xs font-semibold text-primary">{selectedIds.size} selected</span>
-                <span className="text-xs text-muted-foreground">—</span>
-                {selectedIds.size >= 2 && (
-                  <button onClick={handleGroup}
-                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-accent px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-primary/40">
-                    <Link className="h-4 w-4" /> Group Selected
-                  </button>
-                )}
-                {anySelectedHasGroup && (
-                  <button onClick={handleUngroup}
-                    className="flex items-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm font-bold text-destructive transition-all hover:bg-destructive/20">
-                    <Unlink className="h-4 w-4" /> Ungroup
-                  </button>
-                )}
-                {selectedIds.size < 2 && !anySelectedHasGroup && (
-                  <span className="text-xs text-muted-foreground">select 1 more to group</span>
-                )}
-              </div>
-            )}
 
             <div className="max-h-[400px] space-y-2 overflow-y-auto pr-1">
               {captions.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No captions yet. Use Quick Split or Add.</p>}
