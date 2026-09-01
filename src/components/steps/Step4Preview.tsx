@@ -661,7 +661,7 @@ export function Step4Preview() {
   });
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 lg:flex-row lg:items-start lg:justify-center lg:gap-8">
+    <div className="mx-auto flex w-full max-w-full flex-col items-center gap-6 px-2 sm:px-4 md:max-w-6xl lg:flex-row lg:items-start lg:justify-center lg:gap-8">
       {/* Left: Video preview */}
       <div className="flex flex-col items-center gap-4">
         {totalDur > 0 && totalDur < duration && (
